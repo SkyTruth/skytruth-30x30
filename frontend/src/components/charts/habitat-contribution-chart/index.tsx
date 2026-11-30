@@ -62,7 +62,9 @@ const HabitatContributionChart: FCWithMessages<HabitatContributionChartProps> = 
       <div aria-hidden className="col-span-full pt-2 font-mono">
         <div className="flex items-center gap-1">
           <ContributionBar className="flex-1" contribution={contribution} existingColor={color} />
-          <span className="text-xs">{t('percentage', { percentage: MAX_PERCENTAGE })}</span>
+          <span className="pt-[0.2em] text-xs leading-none">
+            {t('percentage', { percentage: MAX_PERCENTAGE })}
+          </span>
         </div>
         <ProtectedAreaText className="pt-2" contribution={contribution} />
       </div>
