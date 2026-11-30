@@ -15,11 +15,18 @@ export type Contribution = {
  * Combine the area already protected with the area a drawn shape adds
  *
  * The added area is capped at the unprotected area: rounding and differences in data
- * resolution can make the analysis report more added area than is left unprotected
+ * resolution can make the analysis report more added area than is left unprotected.
+ * An added area within `allowance` km² of the unprotected area counts as all of it
  */
-const computeContribution = (existing: number, added: number, total: number): Contribution => {
+const computeContribution = (
+  existing: number,
+  added: number,
+  total: number,
+  allowance: number
+): Contribution => {
   const unprotected = Math.max(total - existing, 0);
-  const cappedAdded = Math.min(Math.max(added, 0), unprotected);
+  const coversUnprotected = added > 0 && unprotected - added <= allowance;
+  const cappedAdded = coversUnprotected ? unprotected : Math.min(Math.max(added, 0), unprotected);
 
   const toPercentage = (area: number) => (total > 0 ? (area / total) * 100 : 0);
   const existingPercentage = toPercentage(existing);
@@ -53,12 +60,14 @@ export type Baseline = {
 /**
  * Contribution per location code for one stat (e.g. coverage):
  * baseline and added area from an analysis result.
- * `GLOBAL_CODE` gets the added area of every location in the analysis except `exclude`
+ * `GLOBAL_CODE` gets the added area of every location in the analysis except `exclude`.
+ * `allowance` covers rounding in the baseline, in km²
  */
 export const buildContributions = (
   baselines: Baseline[],
   locations: ModellingLocationArea[],
-  exclude: ReadonlySet<string> = new Set()
+  exclude: ReadonlySet<string> = new Set(),
+  allowance = 0
 ) => {
   const addedByCode = new Map(
     locations.map((location) => [location.code, location.protected_area])
@@ -68,7 +77,7 @@ export const buildContributions = (
     baselines.map(({ code, existing, total }) => {
       const added =
         code === GLOBAL_CODE ? sumAddedArea(locations, exclude) : (addedByCode.get(code) ?? 0);
-      return [code, computeContribution(existing, added, total)] as const;
+      return [code, computeContribution(existing, added, total, allowance)] as const;
     })
   );
 };
