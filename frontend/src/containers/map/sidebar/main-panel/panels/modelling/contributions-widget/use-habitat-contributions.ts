@@ -64,6 +64,9 @@ const HABITAT_COLORS: Record<HabitatEnvironment, Record<string, string>> = {
 // Terrestrial habitats come from one source, so they share a tooltip at the top
 const TERRESTRIAL_TOOLTIP_SLUG = 'habitat-widget-terrestrial';
 
+// The CMS stores habitat areas to 0.01 km², so the unprotected area can be off by up to 0.01 km²
+const BASELINE_ROUNDING = 0.01;
+
 // The CMS's maximum page size, so no row is cut off when locations have several update years
 const ALL_ROWS = 100_000;
 
@@ -173,7 +176,12 @@ const useHabitatContributions = (
     });
     // A habitat missing from the response gains nothing in any location
     const contributions = analysis.data
-      ? buildContributions(baselines, analysis.data[slug]?.locations_area ?? [], seaCodes)
+      ? buildContributions(
+          baselines,
+          analysis.data[slug]?.locations_area ?? [],
+          seaCodes,
+          BASELINE_ROUNDING
+        )
       : undefined;
 
     baselines.forEach(({ code }) => {
