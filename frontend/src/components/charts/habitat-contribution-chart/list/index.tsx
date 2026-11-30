@@ -16,7 +16,7 @@ const HabitatContributionList: FCWithMessages<PropsWithChildren<{ className?: st
     <div className={cn('grid grid-cols-[1fr_auto_auto] gap-x-2', className)}>
       <span
         aria-hidden
-        className="col-start-2 justify-self-center font-mono text-xs font-bold text-previous-value"
+        className="col-start-2 -mx-1 justify-self-center whitespace-nowrap font-mono text-xs font-bold text-previous-value"
       >
         {t('added')}
       </span>
