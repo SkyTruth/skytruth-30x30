@@ -26,7 +26,9 @@ const ProtectedAreaText: FCWithMessages<ProtectedAreaTextProps> = ({
         protectedArea: formatKM(locale, existing + added),
         addedArea: formatKM(locale, added),
         totalArea: formatKM(locale, total),
-        added: (chunks) => <span className="text-xs-bold font-bold text-blue-700">{chunks}</span>,
+        added: (chunks) => (
+          <span className="whitespace-nowrap text-xs-bold font-bold text-blue-700">{chunks}</span>
+        ),
         total: (chunks) => <span className={cn({ block: stacked })}>{chunks}</span>,
       })}
     </div>
