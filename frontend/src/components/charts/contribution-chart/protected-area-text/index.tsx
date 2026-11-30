@@ -8,7 +8,7 @@ import { FCWithMessages } from '@/types';
 type ProtectedAreaTextProps = {
   className?: string;
   contribution: Contribution;
-  // Puts "total km² protected" on its own line
+  // Puts "of total km² protected" on its own line
   stacked?: boolean;
 };
 
