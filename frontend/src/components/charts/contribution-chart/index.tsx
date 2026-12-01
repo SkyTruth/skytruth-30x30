@@ -37,7 +37,7 @@ const ContributionChart: FCWithMessages<ContributionChartProps> = ({
     <div className={cn('font-mono', className)}>
       <ContributionSummary contribution={contribution} target={target} />
       <div aria-hidden>
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex items-start justify-between gap-2">
           <div className="shrink-0">
             <div className="-mt-1.5 flex items-center gap-2">
               <span className="pt-[0.2em] text-3xl font-bold leading-none">
