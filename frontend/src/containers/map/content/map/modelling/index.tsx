@@ -11,6 +11,7 @@ import { useFeatureFlag } from '@/hooks/use-feature-flag';
 import useModellingFeature from '@/hooks/use-modelling-feature';
 import { useFhpAnalysis } from '@/hooks/use-modelling-stat';
 import { CB_API_FLAG, fetchModelling, getModellingQueryKey } from '@/lib/utils/fetch-modelling';
+import { getModellingLimitError, getModellingLimitMessage } from '@/lib/utils/modelling-limits';
 
 const Modelling: FC = () => {
   const { feature, layerId: modellingLayerId } = useModellingFeature();
@@ -45,10 +46,16 @@ const Modelling: FC = () => {
       staleTime: Infinity,
       retry: false,
       onError: (req) => {
+        const limitError = getModellingLimitError(req);
+        const { key, values } = limitError
+          ? getModellingLimitMessage(limitError)
+          : { key: getErrorMessageKey(req), values: undefined };
+
         setModellingState((prevState) => ({
           ...prevState,
           status: 'error',
-          errorMessage: getErrorMessageKey(req),
+          errorMessage: key,
+          errorValues: values,
         }));
       },
     }

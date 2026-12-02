@@ -357,6 +357,9 @@
       "features-excluded-info": "One or more features were excluded because they were not polygons.",
       "no-intersection-error": "No data found. This is likely because your custom area does not intersect with an unprotected {environment} area.",
       "invalid-geometry": "Invalid geometry. The uploaded shape could not be processed.",
+      "area-too-large-error": "This area is {value, number, integer} km², larger than the {limit, number, integer} km² limit for statistics. Draw or upload a smaller area.",
+      "too-many-vertices-error": "This shape has {value, number, integer} vertices, more than the {limit, number, integer} allowed for statistics. Simplify it and try again.",
+      "request-too-large-error": "This shape is too detailed to calculate statistics. Simplify it and try again.",
       "general-stats-error": "An error occurred calculating statistics. Please try again or upload a different geometry."
     }
   },
