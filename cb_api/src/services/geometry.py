@@ -4,14 +4,9 @@ from src.errors import BadRequestError
 
 type JSON = dict[str, JSON] | list[JSON] | str | int | float | bool | None
 
-# SQL CTEs parsing the :geometry parameter into user_data_stats, with the drawn area's
-# geometry (geom) and its Mollweide area (user_area_km2)
-#
-# The data stops at ±180°, so each polygon crossing the antimeridian is split there
-# first. One drawn across it on the map arrives with longitudes past ±180, possibly
-# whole world copies away, and is moved back so its west edge lies in -180–180. One
-# already inside -180–180 is taken as drawn. Polygons are moved one at a time, as the
-# parts of a multipolygon may lie on different world copies.
+# SQL CTEs parsing :geometry into user_data_stats (geom, Mollweide user_area_km2). Each
+# polygon is moved back into -180–180 and split at the antimeridian, where the data stops.
+# `MATERIALIZED` so the area is measured once, not per joined data row
 USER_DATA_CTES = """
     user_parts AS (
         SELECT
@@ -27,7 +22,7 @@ USER_DATA_CTES = """
         SELECT ST_MakeValid(ST_UnaryUnion(ST_Collect(geom))) AS geom
         FROM user_parts
     ),
-    user_data_stats AS (
+    user_data_stats AS MATERIALIZED (
         SELECT *,
             ST_Area(ST_Transform(geom,
                 '+proj=longlat +datum=WGS84 +no_defs +type=crs',

@@ -57,7 +57,7 @@ def get_locations_stats(
             f"""
                 WITH
                     {USER_DATA_CTES},
-                    stats AS (
+                    stats AS MATERIALIZED (
                         SELECT
                             location,
                             ST_Area(ST_Transform(
@@ -77,6 +77,7 @@ def get_locations_stats(
                     AVG(user_area_km2) AS user_area_km2
                 FROM stats
                 GROUP BY location
+                ORDER BY location
                 """
         )
         data_response = conn.execute(stmt, parameters={"geometry": geometry}).mappings().all()

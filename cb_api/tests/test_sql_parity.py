@@ -1,6 +1,6 @@
 """Guards that the ported analysis still sends the cloud function's SQL, apart from
-two intended changes to the stats query: its join, and splitting the drawn shape at
-the antimeridian.
+three intended changes to the stats query: its join, splitting the drawn shape at
+the antimeridian, and materializing user_data_stats and stats.
 
 Compares the strings input to sqlalchemy.text() at runtime,
 so src/services/vector.py can be reformatted as long as the statements the database
@@ -46,6 +46,18 @@ CLOUD_FUNCTION_USER_DATA = """user_data AS (
                     ),"""
 # The CTEs cb_api runs in place of CLOUD_FUNCTION_USER_DATA, up to user_data_stats
 CB_API_USER_DATA = USER_DATA_CTES.split("user_data_stats AS")[0]
+# The cloud function's statement and what cb_api sends in its place, after normalize()
+STATS_CHANGES = {
+    ", user_data_stats AS (": ", user_data_stats AS MATERIALIZED (",
+    ", stats AS (": ", stats AS MATERIALIZED (",
+    "GROUP BY location": "GROUP BY location ORDER BY location",
+}
+
+
+def normalize(sql: str) -> str:
+    """The statement with whitespace collapsed"""
+    return " ".join(sql.split())
+
 
 pytestmark = pytest.mark.skipif(
     not ORIGINAL.exists(), reason="the analysis cloud function has been removed"
@@ -123,16 +135,18 @@ def test_runtime_sql_is_identical_to_the_cloud_function():
 
     assert len(ported) == len(original) == 2, "expected a topology check and a stats query"
     assert ported[0] == original[0]
-    # The intended differences: a LEFT JOIN instead of a comma join and WHERE, so a
-    # shape that intersects nothing still returns a row carrying its drawn area, and
-    # the drawn shape split at the antimeridian before anything reads it. Whitespace is
-    # ignored, as the CTEs shared with the raster query are indented differently.
-    assert " ".join(ported[1].split()) == " ".join(
+    # Intended differences: a LEFT JOIN so a shape intersecting nothing still returns its
+    # area, the antimeridian split, materialized CTEs, and an explicit ORDER BY.
+    # Whitespace is ignored, as the shared CTEs are indented differently
+    expected = normalize(
         original[1]
         .replace(CLOUD_FUNCTION_JOIN, CB_API_JOIN)
         .replace(CLOUD_FUNCTION_USER_DATA, CB_API_USER_DATA)
-        .split()
     )
+    for cloud_function, cb_api in STATS_CHANGES.items():
+        assert cloud_function in expected, f"the cloud function no longer has `{cloud_function}`"
+        expected = expected.replace(cloud_function, cb_api)
+    assert normalize(ported[1]) == expected
     assert CLOUD_FUNCTION_JOIN in original[1], "the cloud function's join has changed"
     assert CLOUD_FUNCTION_USER_DATA in original[1], "the cloud function's user_data has changed"
 
