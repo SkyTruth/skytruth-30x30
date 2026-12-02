@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.engine import Engine
 
 from src import main
-from src.config import get_settings
+from src.config import MAX_REQUEST_BYTES, get_settings
 from src.errors import BadRequestError
 from src.main import app, get_engine
 from src.schemas import AnalysisRequest
@@ -16,6 +16,11 @@ client = TestClient(app)
 @app.get("/_test/bad-request", include_in_schema=False)
 def _raise_bad_request():
     raise BadRequestError("Invalid geometry: input geometry is empty")
+
+
+@app.get("/_test/coded-bad-request", include_in_schema=False)
+def _raise_coded_bad_request():
+    raise BadRequestError("Invalid geometry: too big", code="area-too-large", value=12, limit=10)
 
 
 @app.get("/_test/value-error", include_in_schema=False)
@@ -126,6 +131,68 @@ def test_bad_request_error_becomes_a_400_with_its_message():
 
     assert response.status_code == 400
     assert response.json() == {"error": "Invalid geometry: input geometry is empty"}
+
+
+def test_a_coded_bad_request_carries_its_code_and_details():
+    response = client.get("/_test/coded-bad-request")
+
+    assert response.status_code == 400
+    assert response.json() == {
+        "error": "Invalid geometry: too big",
+        "code": "area-too-large",
+        "value": 12,
+        "limit": 10,
+    }
+
+
+# --- request size limit ------------------------------------------------------------
+
+TOO_LARGE = {
+    "error": f"Request body is larger than {MAX_REQUEST_BYTES:,} bytes",
+    "code": "request-too-large",
+    "limit": MAX_REQUEST_BYTES,
+}
+
+
+def body_of(size: int) -> bytes:
+    """A JSON body of exactly `size` bytes."""
+    prefix, suffix = b'{"geometry": {}, "padding": "', b'"}'
+    return prefix + b"x" * (size - len(prefix) - len(suffix)) + suffix
+
+
+def test_a_body_at_the_size_limit_is_read():
+    response = client.post(
+        "/_test/validate",
+        content=body_of(MAX_REQUEST_BYTES),
+        headers={"Content-Type": "application/json"},
+    )
+
+    assert response.status_code == 400
+    assert response.json() == {"error": "Geometry is required"}
+
+
+def test_a_body_over_the_size_limit_is_a_413():
+    response = client.post(
+        "/_test/validate",
+        content=body_of(MAX_REQUEST_BYTES + 1),
+        headers={"Content-Type": "application/json"},
+    )
+
+    assert response.status_code == 413
+    assert response.json() == TOO_LARGE
+
+
+def test_a_chunked_body_over_the_size_limit_is_a_413():
+    """With no Content-Length, the bytes are counted as they arrive."""
+    body = body_of(MAX_REQUEST_BYTES + 1)
+    chunks = (body[i : i + 65_536] for i in range(0, len(body), 65_536))
+
+    response = client.post(
+        "/_test/validate", content=chunks, headers={"Content-Type": "application/json"}
+    )
+
+    assert response.status_code == 413
+    assert response.json() == TOO_LARGE
 
 
 def test_a_plain_value_error_is_a_server_error(caplog: pytest.LogCaptureFixture):
@@ -292,6 +359,19 @@ def test_responses_to_an_unknown_origin_carry_no_allow_origin():
     response = client.get("/health", headers={"Origin": "https://example.org"})
 
     assert "access-control-allow-origin" not in response.headers
+
+
+@pytest.mark.parametrize("origin", ALLOWED_ORIGINS)
+def test_a_413_carries_an_allowed_origin(origin: str):
+    """The UI can only read the error's code when the response allows its origin."""
+    response = client.post(
+        "/_test/validate",
+        content=body_of(MAX_REQUEST_BYTES + 1),
+        headers={"Content-Type": "application/json", "Origin": origin},
+    )
+
+    assert response.status_code == 413
+    assert response.headers["access-control-allow-origin"] == origin
 
 
 @pytest.mark.parametrize("origin", ALLOWED_ORIGINS)
