@@ -89,6 +89,30 @@ extent raster (`data.mangroves_minus_pa`). Both need the `postgis_raster` extens
 counts when its centre is inside the drawn area, so small drawings are approximate. The
 "Other" terrestrial class is left out, as it is in the progress tracker.
 
+## Limits and errors
+
+Every analysis endpoint checks the drawn shape before querying:
+
+| Limit | Value | Status | `code` |
+| --- | --- | --- | --- |
+| Request body size | 2,000,000 bytes (`MAX_REQUEST_BYTES`) | 413 | `request-too-large` |
+| Vertices in the shape | 10,000 (`MAX_VERTICES`) | 400 | `too-many-vertices` |
+| Drawn area, in Mollweide km² as in `total_area` | 10,000,000 (`MAX_AREA_KM2`) | 400 | `area-too-large` |
+
+Errors are `{"error": "<message>"}`. The errors above add a `code`, the `limit`, and,
+except for `request-too-large`, the measured `value`, so a client can show its own message:
+
+```json
+{
+  "error": "Invalid geometry: the area is 14,200,000 km², over the 10,000,000 km² limit",
+  "code": "area-too-large",
+  "value": 14200000.0,
+  "limit": 10000000
+}
+```
+
+Messages about the shape start with `Invalid geometry`.
+
 ## Configuration
 
 Create a `.env` (copy `example.env` and fill it in) with the details of a local postgres database.
@@ -152,3 +176,4 @@ poetry run ruff check --fix
 | `src/services/raster.py` | The raster habitats query and its result shaping |
 | `src/schemas.py` | Request and response models |
 | `src/errors.py` | Exception handlers |
+| `src/middleware.py` | Request body size limit |

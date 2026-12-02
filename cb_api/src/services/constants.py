@@ -26,3 +26,9 @@ TERRESTRIAL_HABITATS = RasterHabitats(
 )
 
 MANGROVES = RasterHabitats("mangroves_minus_pa", {1: "mangroves"})
+
+# Largest drawn area allowed, in km²
+MAX_AREA_KM2 = 10_000_000
+
+# Most vertices allowed
+MAX_VERTICES = 10_000
