@@ -184,7 +184,7 @@ const ModellingButtons: FCWithMessages<ModellingButtonsProps> = ({ className }) 
               }
               if (limitError) {
                 setCustomAreaError(getLimitMessage(limitError));
-              } else if (!modellingState.active) {
+              } else {
                 setCustomAreaError(t('invalid-geometry-for-stats'));
               }
             } else if (!modellingState.active) {

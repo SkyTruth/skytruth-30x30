@@ -174,8 +174,11 @@ def box(xmin: float, xmax: float) -> list:
 def test_a_polygon_wider_than_the_world_is_rejected(geometry: dict):
     conn = FakeConnection({"geom_type": "ST_Polygon", "is_empty": False})
 
-    with pytest.raises(BadRequestError, match="spans more than 360° of longitude"):
+    with pytest.raises(BadRequestError, match="spans more than 360° of longitude") as exc:
         validate_geometry_topology(conn, geometry)
+
+    assert exc.value.code == "too-wide"
+    assert exc.value.details["value"] > exc.value.details["limit"] == 360
 
 
 @pytest.mark.parametrize(
@@ -380,7 +383,8 @@ TOPOLOGY_ERROR = {
         sqlalchemy.exc.ProgrammingError("stmt", None, Exception("GEOSIntersection")),
         sqlalchemy.exc.ProgrammingError("stmt", None, Exception("canceling statement")),
         sqlalchemy.exc.InterfaceError("stmt", None, Exception("network error")),
-        # Only an invalid row in our tables can cause a topology error since the query repairs the user's shape
+        # Only an invalid row in our tables can cause a topology error since the query
+        # repairs the user's shape
         sqlalchemy.exc.ProgrammingError("stmt", None, Exception(TOPOLOGY_ERROR)),
     ],
 )

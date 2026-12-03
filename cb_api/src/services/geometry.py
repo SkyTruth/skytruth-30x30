@@ -83,8 +83,14 @@ def validate_geometry_topology(conn: sqlalchemy.engine.Connection, geometry: dic
             limit=MAX_VERTICES,
         )
 
-    if widest_polygon_degrees(geometry) > 360:
-        raise BadRequestError("Invalid geometry: a polygon spans more than 360° of longitude")
+    width = widest_polygon_degrees(geometry)
+    if width > 360:
+        raise BadRequestError(
+            "Invalid geometry: a polygon spans more than 360° of longitude",
+            code="too-wide",
+            value=width,
+            limit=360,
+        )
 
 
 def validate_geometry_area(conn: sqlalchemy.engine.Connection, geometry: dict) -> None:

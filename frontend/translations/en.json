@@ -65,7 +65,7 @@
       "cancel-drawing": "Cancel drawing",
       "upload-layer": "Upload layer",
       "max-layers-reached": "Maximum of {max} custom layers reached. Remove a layer to add more.",
-      "invalid-geometry-for-stats": "The uploaded layer has an invalid geometry and cannot be used for statistics calculation.",
+      "invalid-geometry-for-stats": "This shape has an invalid geometry and cannot be used for statistics calculation.",
       "uploading-layer-to-map": "Uploading layer to map...",
       "loading-data": "Loading data...",
       "draw-upload-directions": "<b>Draw</b> or <b>upload</b> a shape on the map to build a custom conservation scenario",
@@ -359,6 +359,7 @@
       "invalid-geometry": "Invalid geometry. The uploaded shape could not be processed.",
       "area-too-large-error": "This area is {value, number, integer} km², larger than the {limit, number, integer} km² limit for statistics. Draw or upload a smaller area.",
       "too-many-vertices-error": "This shape has {value, number, integer} vertices, more than the {limit, number, integer} allowed for statistics. Simplify it and try again.",
+      "too-wide-error": "This shape spans {value, number, integer}° of longitude, more than the {limit, number, integer}° allowed for statistics. Draw or upload a narrower area.",
       "request-too-large-error": "This shape is too detailed to calculate statistics. Simplify it and try again.",
       "general-stats-error": "An error occurred calculating statistics. Please try again or upload a different geometry."
     }

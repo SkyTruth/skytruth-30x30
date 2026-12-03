@@ -1,12 +1,18 @@
 import { isAxiosError } from 'axios';
 
-const MODELLING_LIMIT_CODES = ['area-too-large', 'too-many-vertices', 'request-too-large'] as const;
+const MODELLING_LIMIT_CODES = [
+  'area-too-large',
+  'too-many-vertices',
+  'too-wide',
+  'request-too-large',
+] as const;
 
 type ModellingLimitCode = (typeof MODELLING_LIMIT_CODES)[number];
 
 export type ModellingLimitError = {
   code: ModellingLimitCode;
-  // The measured area or vertex count; cb_api doesn't measure an oversized request body
+  // The measured area, vertex count or longitude span; cb_api doesn't measure an oversized
+  // request body
   value?: number;
   limit: number;
 };
