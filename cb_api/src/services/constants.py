@@ -32,3 +32,5 @@ MAX_AREA_KM2 = 10_000_000
 
 # Most vertices allowed
 MAX_VERTICES = 10_000
+
+MOLLWEIDE_SRID = 54009

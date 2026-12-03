@@ -1,14 +1,14 @@
 import sqlalchemy
 
 from src.errors import BadRequestError
-from src.services.constants import MAX_AREA_KM2, MAX_VERTICES
+from src.services.constants import MAX_AREA_KM2, MAX_VERTICES, MOLLWEIDE_SRID
 
 type JSON = dict[str, JSON] | list[JSON] | str | int | float | bool | None
 
 # SQL CTEs parsing :geometry into user_data_stats (geom, Mollweide user_area_km2). Each
 # polygon is moved back into -180–180 and split at the antimeridian, where the data stops.
 # `MATERIALIZED` so the area is measured once, not per joined data row
-USER_DATA_CTES = """
+USER_DATA_CTES = f"""
     user_parts AS (
         SELECT
             ST_WrapX(
@@ -25,9 +25,7 @@ USER_DATA_CTES = """
     ),
     user_data_stats AS MATERIALIZED (
         SELECT *,
-            ST_Area(ST_Transform(geom,
-                '+proj=longlat +datum=WGS84 +no_defs +type=crs',
-                '+proj=moll +lon_0=0 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs +type=crs'))/1e6
+            ST_Area(ST_Transform(geom, {MOLLWEIDE_SRID}))/1e6
             AS user_area_km2
         FROM user_data
     )"""

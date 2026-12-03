@@ -1,6 +1,7 @@
 """Guards that the ported analysis still sends the cloud function's SQL, apart from
-three intended changes to the stats query: its join, splitting the drawn shape at
-the antimeridian, and materializing user_data_stats and stats.
+these intended changes to the stats query: its join, splitting the drawn shape at
+the antimeridian, materializing user_data_stats and stats, projecting by SRID, and
+skipping the intersection for data rows inside the drawn shape.
 
 Compares the strings input to sqlalchemy.text() at runtime,
 so src/services/vector.py can be reformatted as long as the statements the database
@@ -51,6 +52,12 @@ STATS_CHANGES = {
     ", user_data_stats AS (": ", user_data_stats AS MATERIALIZED (",
     ", stats AS (": ", stats AS MATERIALIZED (",
     "GROUP BY location": "GROUP BY location ORDER BY location",
+    "'+proj=longlat +datum=WGS84 +no_defs +type=crs', "
+    "'+proj=moll +lon_0=0 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs +type=crs'": "54009",
+    "ST_Transform( ST_MakeValid(ST_Intersection(the_geom, user_data_stats.geom))": (
+        "ST_Transform(CASE WHEN ST_Covers(user_data_stats.geom, the_geom) THEN the_geom "
+        "ELSE ST_MakeValid(ST_Intersection(the_geom, user_data_stats.geom)) END"
+    ),
 }
 
 
@@ -140,8 +147,9 @@ def test_runtime_sql_is_identical_to_the_cloud_function():
     assert len(ported) == 3, "expected a topology check, an area check and a stats query"
     assert ported[0] == original[0]
     # Intended differences: a LEFT JOIN so a shape intersecting nothing still returns its
-    # area, the antimeridian split, materialized CTEs, and an explicit ORDER BY.
-    # Whitespace is ignored, as the shared CTEs are indented differently
+    # area, the antimeridian split, materialized CTEs, an explicit ORDER BY, the SRID and
+    # the covered-row shortcut. Whitespace is ignored, as the shared CTEs are indented
+    # differently
     expected = normalize(
         original[1]
         .replace(CLOUD_FUNCTION_JOIN, CB_API_JOIN)
