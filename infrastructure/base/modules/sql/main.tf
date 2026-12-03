@@ -53,6 +53,12 @@ resource "google_sql_database_instance" "db-main" {
         retained_backups = 30
       }
     }
+    maintenance_window {
+      day          = var.maintenance_window.day
+      hour         = var.maintenance_window.hour
+      update_track = var.maintenance_window.update_track
+    }
+
     disk_autoresize       = true
     disk_autoresize_limit = 64
   }
