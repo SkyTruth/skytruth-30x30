@@ -147,6 +147,7 @@ const DrawControls: FCWithMessages = () => {
   return null;
 };
 
+// services.uploads is needed for the area, vertex, and request size limit messages
 DrawControls.messages = ['containers.map-sidebar-main-panel', 'services.uploads'];
 
 export default DrawControls;

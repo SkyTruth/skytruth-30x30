@@ -95,7 +95,7 @@ Every analysis endpoint checks the drawn shape before querying:
 
 | Limit | Value | Status | `code` |
 | --- | --- | --- | --- |
-| Request body size | 2,000,000 bytes (`MAX_REQUEST_BYTES`) | 413 | `request-too-large` |
+| Request body size | 5,000,000 bytes (`MAX_REQUEST_BYTES`) | 413 | `request-too-large` |
 | Vertices in the shape | 10,000 (`MAX_VERTICES`) | 400 | `too-many-vertices` |
 | Drawn area, in Mollweide km² as in `total_area` | 10,000,000 (`MAX_AREA_KM2`) | 400 | `area-too-large` |
 

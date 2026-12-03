@@ -9,7 +9,7 @@ ALLOWED_ORIGINS = [
     "https://30x30.skytruth.org",
 ]
 
-MAX_REQUEST_BYTES = 2_000_000
+MAX_REQUEST_BYTES = 5_000_000
 
 
 class Settings(BaseSettings):
