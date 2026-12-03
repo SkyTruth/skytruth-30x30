@@ -1,6 +1,7 @@
 """Guards that the ported analysis still sends the cloud function's SQL, apart from
-three intended changes to the stats query: its join, splitting the drawn shape at
-the antimeridian, and materializing user_data_stats and stats.
+these intended changes to the stats query: its join, splitting the drawn shape at
+the antimeridian, materializing user_data_stats and stats, projecting by SRID, and
+skipping the intersection for data rows inside the drawn shape.
 
 Compares the strings input to sqlalchemy.text() at runtime,
 so src/services/vector.py can be reformatted as long as the statements the database
@@ -51,6 +52,12 @@ STATS_CHANGES = {
     ", user_data_stats AS (": ", user_data_stats AS MATERIALIZED (",
     ", stats AS (": ", stats AS MATERIALIZED (",
     "GROUP BY location": "GROUP BY location ORDER BY location",
+    "'+proj=longlat +datum=WGS84 +no_defs +type=crs', "
+    "'+proj=moll +lon_0=0 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs +type=crs'": "54009",
+    "ST_Transform( ST_MakeValid(ST_Intersection(the_geom, user_data_stats.geom))": (
+        "ST_Transform(CASE WHEN ST_Covers(user_data_stats.geom, the_geom) THEN the_geom "
+        "ELSE ST_MakeValid(ST_Intersection(the_geom, user_data_stats.geom)) END"
+    ),
 }
 
 
@@ -80,6 +87,9 @@ class FakeResult:
 
     def one(self):
         return {"geom_type": "ST_Polygon", "is_empty": False}
+
+    def scalar_one(self):
+        return 0.0
 
     def all(self):
         # What the stats query returns when nothing intersects
@@ -133,11 +143,13 @@ def test_runtime_sql_is_identical_to_the_cloud_function():
         lambda: legacy.get_locations_stats("marine", FakeEngine(), GEOMETRY, TABLE)
     )
 
-    assert len(ported) == len(original) == 2, "expected a topology check and a stats query"
+    assert len(original) == 2, "expected a topology check and a stats query"
+    assert len(ported) == 3, "expected a topology check, an area check and a stats query"
     assert ported[0] == original[0]
     # Intended differences: a LEFT JOIN so a shape intersecting nothing still returns its
-    # area, the antimeridian split, materialized CTEs, and an explicit ORDER BY.
-    # Whitespace is ignored, as the shared CTEs are indented differently
+    # area, the antimeridian split, materialized CTEs, an explicit ORDER BY, the SRID and
+    # the covered-row shortcut. Whitespace is ignored, as the shared CTEs are indented
+    # differently
     expected = normalize(
         original[1]
         .replace(CLOUD_FUNCTION_JOIN, CB_API_JOIN)
@@ -146,7 +158,7 @@ def test_runtime_sql_is_identical_to_the_cloud_function():
     for cloud_function, cb_api in STATS_CHANGES.items():
         assert cloud_function in expected, f"the cloud function no longer has `{cloud_function}`"
         expected = expected.replace(cloud_function, cb_api)
-    assert normalize(ported[1]) == expected
+    assert normalize(ported[2]) == expected
     assert CLOUD_FUNCTION_JOIN in original[1], "the cloud function's join has changed"
     assert CLOUD_FUNCTION_USER_DATA in original[1], "the cloud function's user_data has changed"
 
@@ -154,4 +166,4 @@ def test_runtime_sql_is_identical_to_the_cloud_function():
 def test_the_table_name_reaches_the_statement():
     statements = capture_sql(lambda: get_locations_stats(FakeEngine(), GEOMETRY, TABLE))
 
-    assert f"data.{TABLE}" in statements[1]
+    assert f"data.{TABLE}" in statements[-1]

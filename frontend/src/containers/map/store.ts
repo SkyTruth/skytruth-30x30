@@ -33,6 +33,7 @@ export const drawStateAtom = atomWithReset<{
   status: 'idle',
   source: null,
 });
+export const customAreaErrorAtom = atomWithReset<string | null>(null);
 export const allActiveLayersAtom = atom<Array<string>>([]);
 export const customLayersAtom = atom<{ [key: string]: CustomLayer }>({});
 export const modellingCustomLayerIdAtom = atomWithReset<CustomLayer['id'] | null>(null);
@@ -45,6 +46,7 @@ export const modellingAtom = atomWithReset<{
   status: 'idle' | 'running' | 'success' | 'error';
   data: ModellingData;
   errorMessage?: string;
+  errorValues?: Record<string, number>;
 }>({
   active: false,
   status: 'idle',

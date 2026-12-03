@@ -4,7 +4,14 @@ from typing import Any
 
 import sqlalchemy
 
-from src.services.geometry import JSON, USER_DATA_CTES, get_geojson, validate_geometry_topology
+from src.services.constants import MOLLWEIDE_SRID
+from src.services.geometry import (
+    JSON,
+    USER_DATA_CTES,
+    get_geojson,
+    validate_geometry_area,
+    validate_geometry_topology,
+)
 
 
 class AnalysisTable(StrEnum):
@@ -53,6 +60,9 @@ def get_locations_stats(
     geometry = get_geojson(geojson)
     with engine.connect() as conn:
         validate_geometry_topology(conn, geometry)
+        validate_geometry_area(conn, geometry)
+        # ST_Covers prepares only its first argument, so the drawing goes first or every
+        # row is compared against each of its vertices
         stmt = sqlalchemy.text(
             f"""
                 WITH
@@ -60,10 +70,10 @@ def get_locations_stats(
                     stats AS MATERIALIZED (
                         SELECT
                             location,
-                            ST_Area(ST_Transform(
-                                ST_MakeValid(ST_Intersection(the_geom, user_data_stats.geom)),
-                                '+proj=longlat +datum=WGS84 +no_defs +type=crs',
-                                '+proj=moll +lon_0=0 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs +type=crs'))/1e6
+                            ST_Area(ST_Transform(CASE
+                                WHEN ST_Covers(user_data_stats.geom, the_geom) THEN the_geom
+                                ELSE ST_MakeValid(ST_Intersection(the_geom, user_data_stats.geom))
+                            END, {MOLLWEIDE_SRID}))/1e6
                             AS portion_area_km2,
                             user_data_stats.user_area_km2
                         FROM

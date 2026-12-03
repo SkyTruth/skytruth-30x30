@@ -24,11 +24,18 @@ const ContributionsWidget: FCWithMessages = () => {
 
   const [{ tab }] = useSyncMapContentSettings();
 
-  const { status: modellingStatus, errorMessage: errorMessageKey } = useAtomValue(modellingAtom);
+  const {
+    status: modellingStatus,
+    errorMessage: errorMessageKey,
+    errorValues,
+  } = useAtomValue(modellingAtom);
   const { status: drawStatus } = useAtomValue(drawStateAtom);
 
   const errorMessage = errorMessageKey
-    ? tUploads(errorMessageKey as Parameters<typeof tUploads>[0], { environment: tab })
+    ? tUploads(errorMessageKey as Parameters<typeof tUploads>[0], {
+        environment: tab,
+        ...errorValues,
+      })
     : undefined;
 
   const { countries, regionsAndSeas, global, seaCodes, isLoading } = useCoverageContributions();

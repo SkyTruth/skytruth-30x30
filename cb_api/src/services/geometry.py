@@ -1,13 +1,14 @@
 import sqlalchemy
 
 from src.errors import BadRequestError
+from src.services.constants import MAX_AREA_KM2, MAX_VERTICES, MOLLWEIDE_SRID
 
 type JSON = dict[str, JSON] | list[JSON] | str | int | float | bool | None
 
 # SQL CTEs parsing :geometry into user_data_stats (geom, Mollweide user_area_km2). Each
 # polygon is moved back into -180–180 and split at the antimeridian, where the data stops.
 # `MATERIALIZED` so the area is measured once, not per joined data row
-USER_DATA_CTES = """
+USER_DATA_CTES = f"""
     user_parts AS (
         SELECT
             ST_WrapX(
@@ -24,9 +25,7 @@ USER_DATA_CTES = """
     ),
     user_data_stats AS MATERIALIZED (
         SELECT *,
-            ST_Area(ST_Transform(geom,
-                '+proj=longlat +datum=WGS84 +no_defs +type=crs',
-                '+proj=moll +lon_0=0 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs +type=crs'))/1e6
+            ST_Area(ST_Transform(geom, {MOLLWEIDE_SRID}))/1e6
             AS user_area_km2
         FROM user_data
     )"""
@@ -74,18 +73,58 @@ def validate_geometry_topology(conn: sqlalchemy.engine.Connection, geometry: dic
     if validation["geom_type"] not in {"ST_Polygon", "ST_MultiPolygon"}:
         raise BadRequestError("Invalid geometry: input geometry must be a Polygon or MultiPolygon")
 
-    if widest_polygon_degrees(geometry) > 360:
-        raise BadRequestError("Invalid geometry: a polygon spans more than 360° of longitude")
+    vertices = count_vertices(geometry)
+    if vertices > MAX_VERTICES:
+        raise BadRequestError(
+            f"Invalid geometry: the shape has {vertices:,} vertices, over the "
+            f"{MAX_VERTICES:,} limit",
+            code="too-many-vertices",
+            value=vertices,
+            limit=MAX_VERTICES,
+        )
+
+    width = widest_polygon_degrees(geometry)
+    if width > 360:
+        raise BadRequestError(
+            "Invalid geometry: a polygon spans more than 360° of longitude",
+            code="too-wide",
+            value=width,
+            limit=360,
+        )
+
+
+def validate_geometry_area(conn: sqlalchemy.engine.Connection, geometry: dict) -> None:
+    """Reject a drawn area over MAX_AREA_KM2, as measured by the stats queries. Run after
+    validate_geometry_topology, which rejects geometry these CTEs cannot parse."""
+    stmt = sqlalchemy.text(f"WITH {USER_DATA_CTES} SELECT user_area_km2 FROM user_data_stats")
+    area = conn.execute(stmt, parameters={"geometry": geometry}).scalar_one()
+
+    if area > MAX_AREA_KM2:
+        raise BadRequestError(
+            f"Invalid geometry: the area is {area:,.0f} km², over the {MAX_AREA_KM2:,} km² limit",
+            code="area-too-large",
+            value=area,
+            limit=MAX_AREA_KM2,
+        )
+
+
+def multipolygon_coordinates(geometry: dict) -> list:
+    """The coordinates of a Polygon or MultiPolygon as one list of rings per polygon."""
+    coordinates = geometry["coordinates"]
+    return coordinates if geometry["type"] == "MultiPolygon" else [coordinates]
+
+
+def count_vertices(geometry: dict) -> int:
+    """The vertices of a Polygon or MultiPolygon."""
+    return sum(len(ring) - 1 for polygon in multipolygon_coordinates(geometry) for ring in polygon)
 
 
 def widest_polygon_degrees(geometry: dict) -> float:
     """The widest longitude span of the outer rings of a Polygon or MultiPolygon."""
-    coordinates = geometry["coordinates"]
-    polygons = coordinates if geometry["type"] == "MultiPolygon" else [coordinates]
     return max(
         (
             max(point[0] for point in polygon[0]) - min(point[0] for point in polygon[0])
-            for polygon in polygons
+            for polygon in multipolygon_coordinates(geometry)
             if polygon
         ),
         default=0,

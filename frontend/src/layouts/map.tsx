@@ -15,6 +15,7 @@ import MobileDisclaimerDialogStatic from '@/components/mobile-disclaimer-dialog'
 import Content from '@/containers/map/content';
 import Sidebar from '@/containers/map/sidebar';
 import {
+  customAreaErrorAtom,
   drawStateAtom,
   modellingAtom,
   mapTypeAtom,
@@ -52,6 +53,7 @@ const MapLayout: FCWithMessages<PropsWithChildren<MapLayoutProps>> = ({
 
   const resetModelling = useResetAtom(modellingAtom);
   const resetDrawState = useResetAtom(drawStateAtom);
+  const resetCustomAreaError = useResetAtom(customAreaErrorAtom);
 
   const allActiveLayers = useAtomValue(allActiveLayersAtom);
   const customLayers = useAtomValue(customLayersAtom);
@@ -70,8 +72,9 @@ const MapLayout: FCWithMessages<PropsWithChildren<MapLayoutProps>> = ({
     if (type !== LAYOUT_TYPES.conservation_builder) {
       resetModelling();
       resetDrawState();
+      resetCustomAreaError();
     }
-  }, [resetDrawState, resetModelling, type]);
+  }, [resetCustomAreaError, resetDrawState, resetModelling, type]);
 
   const debouncedLayersImpressed = useMemo(
     () =>
