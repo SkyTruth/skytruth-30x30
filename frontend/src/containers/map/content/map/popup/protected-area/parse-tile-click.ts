@@ -42,15 +42,37 @@ export const readClickedPa = (properties: Feature['properties']): ClickedPa => (
   locationCode: properties.location_i,
 });
 
-// Every id a feature carries, so distinct tile features never collapse.
 export const clickedPaKey = (pa: ClickedPa) => {
   const key = [pa.wdpaPId, pa.wdpaid, pa.zoneId].join('|');
   return key === '||' ? undefined : key;
 };
 
-// The card a feature will land in: parcel, else site, else zone (mirrors the merge).
-export const clickedCardKey = (pa: ClickedPa) =>
-  pa.wdpaPId ?? pa.wdpaid ?? (pa.zoneId ? `zone-${pa.zoneId}` : undefined);
+type CardIds = Pick<ClickedPa, 'wdpaid' | 'wdpaPId' | 'zoneId'>;
+
+export const cardKey = ({ wdpaPId, wdpaid, zoneId }: CardIds) => {
+  const paKey = wdpaPId ?? wdpaid;
+  if (paKey && zoneId) return `${paKey}|zone-${zoneId}`;
+  return paKey ?? (zoneId ? `zone-${zoneId}` : undefined);
+};
+
+// Some WDPA parcels are linked to multiple zones. In this case each zone
+// get's it's own card
+export const groupByCard = <T>(items: T[], keyOf: (item: T) => string | undefined) => {
+  const cards = new Map<string, T[]>();
+  items.forEach((item) => {
+    const key = keyOf(item);
+    if (key) cards.set(key, [...(cards.get(key) ?? []), item]);
+  });
+
+  cards.forEach((group, key) => {
+    const zoneKeys = [...cards.keys()].filter((other) => other.startsWith(`${key}|zone-`));
+    if (zoneKeys.length !== 1) return;
+    cards.set(zoneKeys[0], [...(cards.get(zoneKeys[0]) ?? []), ...group]);
+    cards.delete(key);
+  });
+
+  return cards;
+};
 
 // MPAtlas's raw `country` field is a delimited list of ISO3 codes; mirror the
 // pipeline, which splits it and maps Antarctica to the high seas and Åland to Finland.

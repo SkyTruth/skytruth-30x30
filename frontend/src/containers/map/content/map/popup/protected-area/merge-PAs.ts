@@ -2,7 +2,13 @@ import type useLocationName from '@/hooks/use-location-name';
 import { pickLocalized } from '@/lib/utils/pick-localized';
 import { Pa } from '@/types/generated/strapi.schemas';
 
-import { ClickedPa, normalizeId, readTileLocations } from './parse-tile-click';
+import {
+  cardKey,
+  ClickedPa,
+  groupByCard,
+  normalizeId,
+  readTileLocations,
+} from './parse-tile-click';
 
 /**
  * One protected area, assembled from every `/pas` row sharing its parcel id
@@ -123,15 +129,15 @@ export const mergeProtectedAreas = (
   clicked: ClickedPa[],
   context: MergeContext
 ): MergedPa[] => {
-  // Group by parcel when the row has one, else by site.
-  const rowsById = new Map<string, Pa[]>();
-  rows.forEach((row) => {
-    const id =
-      normalizeId(row.wdpa_p_id) ??
-      normalizeId(row.wdpaid) ??
-      `zone-${normalizeId(row.zone_id) ?? row.id}`;
-    rowsById.set(id, [...(rowsById.get(id) ?? []), row]);
-  });
+  const rowsById = groupByCard(
+    rows,
+    (row) =>
+      cardKey({
+        wdpaPId: normalizeId(row.wdpa_p_id),
+        wdpaid: normalizeId(row.wdpaid),
+        zoneId: normalizeId(row.zone_id),
+      }) ?? `row-${row.id}`
+  );
 
   const knownIds = new Set(
     rows.flatMap((row) => [row.zone_id, row.wdpa_p_id, row.wdpaid].map(normalizeId))

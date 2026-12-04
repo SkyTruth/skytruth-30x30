@@ -32,7 +32,7 @@ import {
   POPUP_ICON_BY_SOURCE,
   BOUNDARY_POPUP_PROPERTIES_BY_SOURCE,
 } from './constants';
-import { clickedCardKey, readClickedPa } from './protected-area/parse-tile-click';
+import { cardKey, groupByCard, readClickedPa } from './protected-area/parse-tile-click';
 
 const PopupContainer: FCWithMessages = () => {
   const locale = useLocale();
@@ -182,12 +182,11 @@ const PopupContainer: FCWithMessages = () => {
     const isBoundary = (feature: (typeof features)[number]) =>
       feature.source in BOUNDARY_POPUP_PROPERTIES_BY_SOURCE;
 
-    // Protected-area tiles are the ones carrying a WDPA or MPAtlas id
     const protectedAreaKey = (feature: (typeof features)[number]) =>
-      clickedCardKey(readClickedPa(feature.properties ?? {})) ?? null;
+      cardKey(readClickedPa(feature.properties ?? {}));
 
     const boundary = features.find(isBoundary);
-    const protectedAreaCount = new Set(features.map(protectedAreaKey).filter(Boolean)).size;
+    const protectedAreaCount = groupByCard(features, protectedAreaKey).size;
     const protectedSeasCount = new Set(
       features
         .filter((feature) => feature.source === FISHING_PROTECTION_SOURCE)
