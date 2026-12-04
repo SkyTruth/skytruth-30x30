@@ -465,23 +465,6 @@ moved {
   to   = google_secret_manager_secret_iam_member.data_pipes_job_secret_access
 }
 
-module "data_pipes_cloudrun_jobs" {
-  source                = "../cloudrun_job"
-  project_id            = var.gcp_project_id
-  region                = var.gcp_region
-  job_name              = "${var.project_name}-data-cloudrun-job"
-  service_account_email = google_service_account.data_pipes_job_sa.email
-  env                   = local.data_processing_env
-  secrets               = local.data_processing_secrets
-  image                 = var.cloudrun_jobs_image
-  timeout_seconds       = var.cloudrun_jobs_timeout_seconds
-  cpu                   = var.cloudrun_jobs_available_cpu
-  memory                = var.cloudrun_jobs_available_memory
-  vpc_connector_name    = module.network.vpc_access_connector_name
-
-  depends_on = [google_secret_manager_secret_iam_member.data_pipes_job_secret_access]
-}
-
 locals {
   data_pipes_methods = jsondecode(file("${path.root}/../../cloudrun_jobs/data_processing/src/core/methods.json"))
 }
@@ -542,16 +525,6 @@ resource "google_project_iam_member" "job_cloudtasks_iam_member" {
   project = var.gcp_project_id
   role    = var.cloud_tasks_roles[count.index]
   member  = "serviceAccount:${google_service_account.data_pipes_job_sa.email}"
-}
-
-resource "google_cloud_run_v2_job_iam_member" "caller_job_can_run_target_job" {
-  project  = var.gcp_project_id
-  location = var.gcp_region
-
-  name = module.data_pipes_cloudrun_jobs.job_name
-
-  role   = "roles/run.developer"
-  member = "serviceAccount:${google_service_account.data_pipes_job_sa.email}"
 }
 
 variable "cloud_tasks_roles" {
