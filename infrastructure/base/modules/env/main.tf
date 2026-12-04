@@ -459,18 +459,49 @@ module "data_pipes_cloud_function" {
 }
 
 
+resource "google_service_account" "data_pipes_job_sa" {
+  account_id   = "${var.project_name}-data-cloudrun-job-sa"
+  display_name = "SA for Cloud Run Job ${var.project_name}-data-cloudrun-job"
+}
+
+resource "google_secret_manager_secret_iam_member" "data_pipes_job_secret_access" {
+  for_each = {
+    for s in local.data_processing_secrets : s.secret => s
+  }
+
+  secret_id = "projects/${var.gcp_project_id}/secrets/${each.value.secret}"
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:${google_service_account.data_pipes_job_sa.email}"
+}
+
+# TODO: Remove these moved blocks once staging and production have both been applied.
+# They carry the job SA and its secret bindings out of the cloudrun_job module in state
+# so Terraform doesn't destroy and recreate them.
+moved {
+  from = module.data_pipes_cloudrun_jobs.google_service_account.job_sa
+  to   = google_service_account.data_pipes_job_sa
+}
+
+moved {
+  from = module.data_pipes_cloudrun_jobs.google_secret_manager_secret_iam_member.secret_access
+  to   = google_secret_manager_secret_iam_member.data_pipes_job_secret_access
+}
+
 module "data_pipes_cloudrun_jobs" {
-  source             = "../cloudrun_job"
-  project_id         = var.gcp_project_id
-  region             = var.gcp_region
-  job_name           = "${var.project_name}-data-cloudrun-job"
-  env                = local.data_processing_env
-  secrets            = local.data_processing_secrets
-  image              = var.cloudrun_jobs_image
-  timeout_seconds    = var.cloudrun_jobs_timeout_seconds
-  cpu                = var.cloudrun_jobs_available_cpu
-  memory             = var.cloudrun_jobs_available_memory
-  vpc_connector_name = module.network.vpc_access_connector_name
+  source                = "../cloudrun_job"
+  project_id            = var.gcp_project_id
+  region                = var.gcp_region
+  job_name              = "${var.project_name}-data-cloudrun-job"
+  service_account_email = google_service_account.data_pipes_job_sa.email
+  env                   = local.data_processing_env
+  secrets               = local.data_processing_secrets
+  image                 = var.cloudrun_jobs_image
+  timeout_seconds       = var.cloudrun_jobs_timeout_seconds
+  cpu                   = var.cloudrun_jobs_available_cpu
+  memory                = var.cloudrun_jobs_available_memory
+  vpc_connector_name    = module.network.vpc_access_connector_name
+
+  depends_on = [google_secret_manager_secret_iam_member.data_pipes_job_secret_access]
 }
 
 
@@ -490,13 +521,13 @@ resource "google_storage_bucket_iam_member" "function_bucket_viewer" {
 resource "google_storage_bucket_iam_member" "job_writer" {
   bucket = google_storage_bucket.data_bucket.name
   role   = "roles/storage.objectAdmin"
-  member = "serviceAccount:${module.data_pipes_cloudrun_jobs.job_service_account_email}"
+  member = "serviceAccount:${google_service_account.data_pipes_job_sa.email}"
 }
 
 resource "google_storage_bucket_iam_member" "job_bucket_viewer" {
   bucket = google_storage_bucket.data_bucket.name
   role   = "roles/storage.legacyBucketReader"
-  member = "serviceAccount:${module.data_pipes_cloudrun_jobs.job_service_account_email}"
+  member = "serviceAccount:${google_service_account.data_pipes_job_sa.email}"
 }
 
 resource "google_storage_bucket_iam_member" "function_pmtiles_writer" {
@@ -508,7 +539,7 @@ resource "google_storage_bucket_iam_member" "function_pmtiles_writer" {
 resource "google_storage_bucket_iam_member" "job_pmtiles_writer" {
   bucket = google_storage_bucket.pmtiles_bucket.name
   role   = "roles/storage.objectAdmin"
-  member = "serviceAccount:${module.data_pipes_cloudrun_jobs.job_service_account_email}"
+  member = "serviceAccount:${google_service_account.data_pipes_job_sa.email}"
 }
 
 resource "google_project_iam_member" "google_cloudtasks_iam_member" {
@@ -524,7 +555,7 @@ resource "google_project_iam_member" "job_cloudtasks_iam_member" {
 
   project = var.gcp_project_id
   role    = var.cloud_tasks_roles[count.index]
-  member  = "serviceAccount:${module.data_pipes_cloudrun_jobs.job_service_account_email}"
+  member  = "serviceAccount:${google_service_account.data_pipes_job_sa.email}"
 }
 
 resource "google_cloud_run_v2_job_iam_member" "caller_job_can_run_target_job" {
@@ -534,7 +565,7 @@ resource "google_cloud_run_v2_job_iam_member" "caller_job_can_run_target_job" {
   name = module.data_pipes_cloudrun_jobs.job_name
 
   role   = "roles/run.developer"
-  member = "serviceAccount:${module.data_pipes_cloudrun_jobs.job_service_account_email}"
+  member = "serviceAccount:${google_service_account.data_pipes_job_sa.email}"
 }
 
 variable "cloud_tasks_roles" {

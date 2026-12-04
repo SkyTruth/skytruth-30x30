@@ -15,10 +15,9 @@ variable "image" {
   description = "Full container image URI in Artifact Registry (immutable tag preferred)"
 }
 
-variable "service_account_name" {
+variable "service_account_email" {
   type        = string
-  default     = null
-  description = "Optional. If null, module will create one."
+  description = "Service account the job runs as"
 }
 
 variable "timeout_seconds" {
@@ -51,13 +50,6 @@ variable "env" {
   default     = {}
   description = "Environment variables for the job container"
 }
-
-variable "additional_sa_roles" {
-  type        = list(string)
-  default     = []
-  description = "Extra project-level IAM roles to grant the job SA (e.g., roles/storage.objectCreator)"
-}
-
 
 variable "secrets" {
   type = list(object({
