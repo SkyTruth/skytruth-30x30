@@ -504,6 +504,41 @@ module "data_pipes_cloudrun_jobs" {
   depends_on = [google_secret_manager_secret_iam_member.data_pipes_job_secret_access]
 }
 
+locals {
+  data_pipes_methods = jsondecode(file("${path.root}/../../cloud_functions/data_processing/src/core/methods.json"))
+}
+
+# One Cloud Run Job per METHOD in methods.json; per-method keys override the shared sizing.
+module "data_pipes_method_jobs" {
+  source   = "../cloudrun_job"
+  for_each = local.data_pipes_methods
+
+  project_id            = var.gcp_project_id
+  region                = var.gcp_region
+  job_name              = "${var.project_name}-data-${replace(each.key, "_", "-")}"
+  service_account_email = google_service_account.data_pipes_job_sa.email
+  env                   = local.data_processing_env
+  secrets               = local.data_processing_secrets
+  image                 = var.cloudrun_jobs_image
+  timeout_seconds       = lookup(each.value, "timeout_seconds", var.cloudrun_jobs_timeout_seconds)
+  cpu                   = lookup(each.value, "cpu", var.cloudrun_jobs_available_cpu)
+  memory                = lookup(each.value, "memory", var.cloudrun_jobs_available_memory)
+  vpc_connector_name    = module.network.vpc_access_connector_name
+
+  depends_on = [google_secret_manager_secret_iam_member.data_pipes_job_secret_access]
+}
+
+# Lets Cloud Tasks start any method's job with a RUN_PAYLOAD override.
+resource "google_cloud_run_v2_job_iam_member" "tasks_invoker_can_run_method_jobs" {
+  for_each = module.data_pipes_method_jobs
+
+  project  = var.gcp_project_id
+  location = var.gcp_region
+  name     = each.value.job_name
+  role     = "roles/run.jobsExecutorWithOverrides"
+  member   = "serviceAccount:${google_service_account.cloudtasks_invoker.email}"
+}
+
 
 resource "google_storage_bucket_iam_member" "function_writer" {
   bucket = google_storage_bucket.data_bucket.name
