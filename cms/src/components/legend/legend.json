@@ -15,10 +15,9 @@
       ]
     },
     "items": {
-      "displayName": "legend_items",
       "type": "component",
-      "repeatable": true,
-      "component": "legend.legend-items"
+      "component": "legend.legend-items",
+      "repeatable": true
     }
   }
 }

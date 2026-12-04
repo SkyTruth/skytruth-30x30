@@ -17,6 +17,10 @@
     },
     "description": {
       "type": "string"
+    },
+    "divider_after": {
+      "type": "boolean",
+      "default": false
     }
   }
 }

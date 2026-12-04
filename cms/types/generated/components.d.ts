@@ -37,6 +37,7 @@ export interface LegendLegendItems extends Struct.ComponentSchema {
   attributes: {
     color: Schema.Attribute.String;
     description: Schema.Attribute.String;
+    divider_after: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     icon: Schema.Attribute.String;
     value: Schema.Attribute.String & Schema.Attribute.Required;
   };
