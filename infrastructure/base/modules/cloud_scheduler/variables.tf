@@ -22,12 +22,12 @@ variable "time_zone" {
 
 variable "target_url" {
   type        = string
-  description = "The full HTTPS URL of the Cloud Run service to trigger."
+  description = "The full HTTPS URL of the Google API endpoint to call."
 }
 
 variable "invoker_service_account" {
   type        = string
-  description = "The email address of the service account used for OIDC authentication when invoking the target URL."
+  description = "The email address of the service account whose OAuth token authenticates the call to the target URL."
 }
 
 variable "headers" {

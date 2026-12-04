@@ -14,6 +14,7 @@ signal.signal(signal.SIGTERM, handle_sigterm)
 
 
 def main() -> int:
+    method = "UNKNOWN"
     try:
         raw = os.environ.get("RUN_PAYLOAD", "")
         if not raw:
@@ -32,8 +33,8 @@ def main() -> int:
             )
             return 3
 
-        result = run_from_payload(data)
         method = data.get("METHOD", "UNKNOWN")
+        result = run_from_payload(data)
 
         # Ensure correct shape
         if not isinstance(result, tuple) or len(result) != 2:

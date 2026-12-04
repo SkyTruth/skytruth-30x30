@@ -1,3 +1,5 @@
+import json
+from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock
 
 import pytest
@@ -91,14 +93,6 @@ def patched_all(monkeypatch, call_log):
         make_recorder(call_log, "create_task", return_value=MagicMock(name="tasks/fake123")),
         raising=True,
     )
-    monkeypatch.setattr(
-        main,
-        "long_running_tasks",
-        make_recorder(call_log, "long_running_tasks", return_value=("OK", 200)),
-        raising=True,
-    )
-
-    monkeypatch.setattr(main, "LONG_RUNNING_TASKS", [], raising=False)
 
     return call_log
 
@@ -617,45 +611,18 @@ def test_update_stats_routes_instantiate_strapi_and_pass_bound_method(
 
 
 # Monthly fan-out
-@pytest.fixture
-def enqueued_jobs(monkeypatch, call_log):
-    """Patch only the two enqueue routes, leaving LONG_RUNNING_TASKS real.
+def test_monthly_publisher_enqueues_both_monthly_downloads(patched_all):
+    main.run_from_payload({"METHOD": "publisher"}, verbose=False)
 
-    `patched_all` blanks LONG_RUNNING_TASKS, which is exactly what these tests
-    need to exercise, so they patch narrowly instead.
-    """
-    monkeypatch.setattr(main, "create_task", make_recorder(call_log, "create_task"), raising=True)
-    monkeypatch.setattr(
-        main, "long_running_tasks", make_recorder(call_log, "long_running_tasks"), raising=True
-    )
-
-    def _run():
-        main.run_from_payload({"METHOD": "publisher"}, verbose=False)
-        return {
-            route: [args[0] for name, args, _ in call_log if name == route]
-            for route in ("create_task", "long_running_tasks")
-        }
-
-    return _run
-
-
-def test_monthly_publisher_routes_long_running_jobs_to_the_job_runner(enqueued_jobs):
-    """Long-running methods must go to a Cloud Run Job, not the task queue."""
-    jobs = enqueued_jobs()
-
-    assert {job["METHOD"] for job in jobs["long_running_tasks"]} == {"download_protected_seas"}
-    assert {job["METHOD"] for job in jobs["create_task"]} == {"download_mpatlas"}
+    assert [payload["METHOD"] for payload in _next_step_payloads(patched_all)] == [
+        "download_mpatlas",
+        "download_protected_seas",
+    ]
 
 
 @pytest.fixture
 def chained_jobs(monkeypatch, call_log):
-    """Run one method for real and record what it enqueues next.
-
-    Neither existing fixture fits: `enqueued_jobs` leaves the methods unpatched,
-    so the step under test would reach the network, while `patched_all` blanks
-    LONG_RUNNING_TASKS, which is the routing this needs to exercise. So patch
-    the method and the two enqueue routes, and leave LONG_RUNNING_TASKS real.
-    """
+    """Run one method with its work stubbed out and return the METHODs it enqueues next."""
 
     def _run(method):
         call_log.clear()
@@ -663,33 +630,15 @@ def chained_jobs(monkeypatch, call_log):
         monkeypatch.setattr(
             main, "create_task", make_recorder(call_log, "create_task"), raising=True
         )
-        monkeypatch.setattr(
-            main, "long_running_tasks", make_recorder(call_log, "long_running_tasks"), raising=True
-        )
-        # Stand in for running as the Cloud Run Job. A long-running method
-        # otherwise re-dispatches itself and never reaches its step_list.
-        monkeypatch.setenv("RUN_PAYLOAD", "1")
 
         main.run_from_payload({"METHOD": method, "TRIGGER_NEXT": True}, verbose=False)
-        return {
-            route: [args[0]["METHOD"] for name, args, _ in call_log if name == route]
-            for route in ("create_task", "long_running_tasks")
-        }
+        return [payload["METHOD"] for payload in _next_step_payloads(call_log)]
 
     return _run
 
 
-def _all_enqueued(enqueued):
-    """Every downstream method, whichever route carried it."""
-    return enqueued["create_task"] + enqueued["long_running_tasks"]
-
-
-def test_chained_pa_download_still_goes_to_the_job_runner(chained_jobs):
-    """A long-running job keeps its routing when it is a follow-up step."""
-    enqueued = chained_jobs("download_mpatlas")
-
-    assert "download_protected_planet_pas" in enqueued["long_running_tasks"]
-    assert "download_protected_planet_pas" not in enqueued["create_task"]
+def test_mpatlas_download_chains_into_the_pa_download(chained_jobs):
+    assert "download_protected_planet_pas" in chained_jobs("download_mpatlas")
 
 
 @pytest.mark.parametrize(
@@ -698,8 +647,63 @@ def test_chained_pa_download_still_goes_to_the_job_runner(chained_jobs):
 )
 def test_pair_file_consumers_are_downstream_of_the_step_that_writes_them(chained_jobs, method):
     """Everything reading the IHO/PA pairs must follow the step that builds them."""
-    assert method not in _all_enqueued(chained_jobs("download_mpatlas"))
-    assert method in _all_enqueued(chained_jobs("generate_iho_pa_intersections"))
+    assert method not in chained_jobs("download_mpatlas")
+    assert method in chained_jobs("generate_iho_pa_intersections")
+
+
+# Cloud Task construction
+@pytest.fixture
+def created_task(monkeypatch):
+    """Call the real create_task against a fake Cloud Tasks client and return the task it sent."""
+    client = MagicMock()
+    client.queue_path.side_effect = lambda project, location, queue: (
+        f"projects/{project}/locations/{location}/queues/{queue}"
+    )
+    monkeypatch.setattr(main.tasks_v2, "CloudTasksClient", lambda: client)
+    monkeypatch.setenv("JOB_NAME_PREFIX", "x30-dev-data-")
+
+    def _create(payload, **kwargs):
+        main.create_task(payload, verbose=False, **kwargs)
+        return client.create_task.call_args.kwargs["request"]
+
+    return _create
+
+
+TASK_PAYLOAD = {
+    "METHOD": "download_protected_planet_pas",
+    "PROJECT": "proj",
+    "LOCATION": "us-east1",
+    "QUEUE_NAME": "monthly",
+    "INVOKER_SA": "invoker@proj.iam.gserviceaccount.com",
+    "attempt": 2,
+}
+
+
+def test_task_starts_the_job_named_for_its_method(created_task):
+    request = created_task(TASK_PAYLOAD)
+
+    assert request["parent"] == "projects/proj/locations/us-east1/queues/monthly"
+    assert request["task"]["http_request"]["url"] == (
+        "https://run.googleapis.com/v2/projects/proj/locations/us-east1"
+        "/jobs/x30-dev-data-download-protected-planet-pas:run"
+    )
+
+
+def test_task_hands_the_payload_to_the_job_as_run_payload(created_task):
+    http_request = created_task(TASK_PAYLOAD)["task"]["http_request"]
+
+    body = json.loads(http_request["body"])
+    [container] = body["overrides"]["containerOverrides"]
+    assert container["env"] == [{"name": "RUN_PAYLOAD", "value": json.dumps(TASK_PAYLOAD)}]
+    assert http_request["oauth_token"]["service_account_email"] == TASK_PAYLOAD["INVOKER_SA"]
+
+
+def test_task_is_scheduled_only_when_delayed(created_task):
+    assert "schedule_time" not in created_task(TASK_PAYLOAD)["task"]
+
+    before = datetime.now(UTC)
+    scheduled = created_task(TASK_PAYLOAD, delay_seconds=3600)["task"]["schedule_time"]
+    assert scheduled.ToDatetime(tzinfo=UTC) >= before + timedelta(seconds=3600)
 
 
 def test_terrestrial_habitat_tiles_follow_the_pa_download(patched_all):

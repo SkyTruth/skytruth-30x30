@@ -3,8 +3,7 @@ import os
 import traceback
 from datetime import UTC, datetime, timedelta
 
-from google.api_core import exceptions as gax_exceptions
-from google.cloud import run_v2, tasks_v2
+from google.cloud import tasks_v2
 from google.protobuf import timestamp_pb2
 
 from src.core import map_params
@@ -33,7 +32,6 @@ from src.core.params import (
     HABITAT_PROCESSING_PARAMS,
     HABITAT_PROTECTION_FILE_NAME,
     HIGH_SEAS_PARAMS,
-    LONG_RUNNING_TASKS,
     MANGROVES_RASTER_FILE_NAME,
     MANGROVES_RASTER_PATH,
     MANGROVES_RASTER_URL,
@@ -111,84 +109,50 @@ from src.utils.resource_handling import release_memory
 logger = Logger()
 
 
-def long_running_tasks(payload, timeout=5, verbose=True):
-    if verbose:
-        method = payload.get("METHOD", "")
-        logger.info(
-            {"message": f"Launching Long-Running Cloudfunction: {method}: {json.dumps(payload)}"}
-        )
-
-    client = run_v2.JobsClient()
-
-    project_id = payload.get("PROJECT")
-    location = payload.get("LOCATION")
-    job_name = payload.get("JOB_NAME")
-
-    run_payload = json.dumps(payload)
-    job_resource_name = f"projects/{project_id}/locations/{location}/jobs/{job_name}"
-
-    request = run_v2.RunJobRequest(
-        name=job_resource_name,
-        overrides=run_v2.RunJobRequest.Overrides(
-            container_overrides=[
-                run_v2.RunJobRequest.Overrides.ContainerOverride(
-                    env=[
-                        run_v2.EnvVar(name="RUN_PAYLOAD", value=run_payload),
-                    ]
-                )
-            ]
-        ),
-    )
-
-    try:
-        # Start the job execution
-        operation = client.run_job(request=request, timeout=timeout)
-
-        op_name = getattr(operation, "operation", None)
-        op_name = getattr(op_name, "name", None) if op_name else None
-        logger.info(
-            {
-                "message": "Cloud Run Job execution started",
-                "job": job_resource_name,
-                "operation": op_name,
-            }
-        )
-
-    except gax_exceptions.DeadlineExceeded:
-        # Don't wait for completion, and don't error if timeout
-        pass
-    except Exception as e:
-        logger.error(
-            {
-                "message": "Error triggering Cloud Run Job",
-                "error": str(e),
-                "job": job_resource_name,
-            }
-        )
-
-    return "OK", 200
-
-
 def create_task(
     payload,
     delay_seconds: int | None = None,
     verbose: bool = True,
 ):
-    """Create a single Cloud Task to POST JSON to a Cloud Function."""
+    """Create a Cloud Task that starts the Cloud Run Job for payload's METHOD.
+
+    The task calls the Cloud Run Admin API's jobs.run, passing the payload to the
+    job as its RUN_PAYLOAD env var.
+
+    Args:
+        payload: Run payload; METHOD picks the job, PROJECT, LOCATION, QUEUE_NAME
+            and INVOKER_SA say where and as whom to enqueue.
+        delay_seconds: Seconds to wait before starting the job; None starts it now.
+        verbose: Log the created task.
+    """
 
     project_id = payload.get("PROJECT", "")
     location = payload.get("LOCATION", "")
     queue = payload.get("QUEUE_NAME", "")
-    target_url = payload.get("TARGET_URL", "")
     service_account_email = payload.get("INVOKER_SA", "")
+    job_name = os.environ.get("JOB_NAME_PREFIX", "") + payload["METHOD"].replace("_", "-")
+    run_url = (
+        f"https://run.googleapis.com/v2/projects/{project_id}"
+        f"/locations/{location}/jobs/{job_name}:run"
+    )
+    run_body = {
+        "overrides": {
+            "containerOverrides": [
+                {"env": [{"name": "RUN_PAYLOAD", "value": json.dumps(payload)}]}
+            ]
+        }
+    }
 
     task = {
         "http_request": {
             "http_method": tasks_v2.HttpMethod.POST,
-            "url": target_url,
+            "url": run_url,
             "headers": {"Content-Type": "application/json"},
-            "body": json.dumps(payload).encode(),
-            "oidc_token": {"service_account_email": service_account_email},
+            "body": json.dumps(run_body).encode(),
+            "oauth_token": {
+                "service_account_email": service_account_email,
+                "scope": "https://www.googleapis.com/auth/cloud-platform",
+            },
         },
     }
 
@@ -210,69 +174,20 @@ def create_task(
         raise
 
 
-def monthly_job_publisher(task_config, long_running_task_list=None, verbose=True):
+def monthly_job_publisher(task_config, verbose=True):
     """Enqueue the monthly tasks into Cloud Tasks."""
 
-    jobs = [
-        {
-            "METHOD": "download_mpatlas",
-            **task_config,
-        },
-        {
-            "METHOD": "download_protected_seas",
-            **task_config,
-        },
-    ]
-
-    for job in jobs:
-        if long_running_task_list and job["METHOD"] in long_running_task_list:
-            long_running_tasks(job, verbose=verbose)
-        else:
-            create_task(job, verbose=verbose)
+    for method in ("download_mpatlas", "download_protected_seas"):
+        create_task({"METHOD": method, **task_config}, verbose=verbose)
 
 
-def launch_next_step(
-    next_method: str,
-    task_config: dict,
-    task_type: str = "queue",
-    verbose: bool = True,
-):
-    """Enqueue exactly one downstream task."""
-
-    payload = {"METHOD": next_method, **task_config}
-
-    if verbose:
-        logger.info({"message": f"Launching next step with {task_type}: {next_method}"})
-
-    if task_type == "queue":
-        create_task(payload, verbose=verbose)
-    elif task_type == "long_running_task":
-        long_running_tasks(payload, verbose=verbose)
-
-
-def pipe_next_steps(
-    step_list: list,
-    task_config: dict,
-    long_running_task_list: list = None,
-    verbose: bool = True,
-):
+def pipe_next_steps(step_list: list, task_config: dict, verbose: bool = True):
     """Enqueue a sequence of downstream steps."""
 
     for next_method in step_list:
-        if long_running_task_list and next_method in long_running_task_list:
-            launch_next_step(
-                next_method,
-                task_config,
-                task_type="long_running_task",
-                verbose=verbose,
-            )
-        else:
-            launch_next_step(
-                next_method,
-                task_config,
-                task_type="queue",
-                verbose=verbose,
-            )
+        if verbose:
+            logger.info({"message": f"Launching next step: {next_method}"})
+        create_task({"METHOD": next_method, **task_config}, verbose=verbose)
 
 
 def dispatch_publisher(
@@ -291,9 +206,7 @@ def dispatch_publisher(
             logger.info({"message": "Dry Run Complete!"})
 
         case "publisher":
-            monthly_job_publisher(
-                task_config, long_running_task_list=LONG_RUNNING_TASKS, verbose=verbose
-            )
+            monthly_job_publisher(task_config, verbose=verbose)
 
         # ------------------------------------------------------
         #                    Nearly Static
@@ -819,7 +732,7 @@ def dispatch_publisher(
             logger.warning({"message": f"METHOD: {method} not a valid option"})
 
     if trigger_next and step_list:
-        pipe_next_steps(step_list, task_config, LONG_RUNNING_TASKS, verbose=verbose)
+        pipe_next_steps(step_list, task_config, verbose=verbose)
 
     return "OK", 200
 
@@ -845,8 +758,6 @@ def run_from_payload(data: dict, verbose: bool = True) -> tuple[str, int]:
         "PROJECT": project,
         "LOCATION": location,
         "QUEUE_NAME": data.get("QUEUE_NAME", ""),
-        "JOB_NAME": data.get("JOB_NAME", ""),
-        "TARGET_URL": data.get("TARGET_URL", ""),
         "INVOKER_SA": data.get("INVOKER_SA", ""),
         "TRIGGER_NEXT": trigger_next,
         "MAX_RETRIES": max_retries,
@@ -856,22 +767,6 @@ def run_from_payload(data: dict, verbose: bool = True) -> tuple[str, int]:
     try:
         logger.info({"message": f"Starting METHOD: {method}"})
 
-        # Determine whether we are running inside a Cloud Run Job (RUN_PAYLOAD set)
-        # or in the Cloud Function entrypoint.
-
-        # For long-running methods:
-        # - If called from the Cloud Function, launch a Cloud Run Job and return.
-        # - If already inside a Job, execute normally.
-
-        # This prevents long-running tasks from being launched recursively.
-        is_job = bool(os.environ.get("RUN_PAYLOAD"))
-        if (not is_job) and method in LONG_RUNNING_TASKS:
-            payload = {"METHOD": method, **task_config, **data}
-            resp = long_running_tasks(payload, timeout=5, verbose=verbose)
-            logger.info({"message": f"METHOD: {method} triggered as long-running task"})
-            return resp
-
-        # Normal (non-long-running) execution path
         resp = dispatch_publisher(
             method,
             task_config,

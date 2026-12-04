@@ -404,6 +404,7 @@ locals {
     LOCATION          = var.gcp_region
     ENVIRONMENT       = var.environment
     PMTILES_BUCKET    = google_storage_bucket.pmtiles_bucket.name
+    JOB_NAME_PREFIX   = "${var.project_name}-data-"
   }
 
   data_processing_secrets = [{
@@ -660,22 +661,37 @@ resource "google_service_account" "scheduler_invoker" {
   display_name = "${var.project_name} Cloud Scheduler Invoker"
 }
 
+resource "google_cloud_run_v2_job_iam_member" "scheduler_can_run_publisher_job" {
+  project  = var.gcp_project_id
+  location = var.gcp_region
+  name     = module.data_pipes_method_jobs["publisher"].job_name
+  role     = "roles/run.jobsExecutorWithOverrides"
+  member   = "serviceAccount:${google_service_account.scheduler_invoker.email}"
+}
+
 module "data_pipes_scheduler" {
   source                  = "../cloud_scheduler"
   name                    = "${var.project_name}-trigger-data-pipes-method"
   schedule                = "0 8 1 * *"
-  target_url              = module.data_pipes_cloud_function.function_uri
+  target_url              = "https://run.googleapis.com/v2/projects/${var.gcp_project_id}/locations/${var.gcp_region}/jobs/${module.data_pipes_method_jobs["publisher"].job_name}:run"
   invoker_service_account = google_service_account.scheduler_invoker.email
   headers = {
     "Content-Type" = "application/json"
   }
   body = jsonencode({
-    METHOD       = "publisher",
-    TRIGGER_NEXT = true,
-    QUEUE_NAME   = module.monthly_job_queue.queue_name,
-    JOB_NAME     = module.data_pipes_cloudrun_jobs.job_name,
-    TARGET_URL   = module.data_pipes_cloud_function.function_uri,
-    INVOKER_SA   = google_service_account.cloudtasks_invoker.email
+    overrides = {
+      containerOverrides = [{
+        env = [{
+          name = "RUN_PAYLOAD"
+          value = jsonencode({
+            METHOD       = "publisher",
+            TRIGGER_NEXT = true,
+            QUEUE_NAME   = module.monthly_job_queue.queue_name,
+            INVOKER_SA   = google_service_account.cloudtasks_invoker.email
+          })
+        }]
+      }]
+    }
   })
 }
 

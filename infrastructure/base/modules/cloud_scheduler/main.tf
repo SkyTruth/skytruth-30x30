@@ -8,9 +8,9 @@ resource "google_cloud_scheduler_job" "job" {
     uri         = var.target_url
     http_method = "POST"
 
-    oidc_token {
+    oauth_token {
       service_account_email = var.invoker_service_account
-      audience              = var.target_url
+      scope                 = "https://www.googleapis.com/auth/cloud-platform"
     }
 
     headers = var.headers
