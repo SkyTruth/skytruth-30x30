@@ -1,0 +1,16 @@
+<svg width="17" height="17" viewBox="0 0 17 17" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<circle cx="8.25" cy="8.25" r="8.25" fill="#2D2A2A"/>
+<circle cx="8.25" cy="8.25" r="8.25" fill="url(#pattern0_1274_75591)"/>
+<defs>
+<pattern id="pattern0_1274_75591" patternUnits="userSpaceOnUse" patternTransform="matrix(4.964 0 0 4.818 4.85 0)" preserveAspectRatio="none" viewBox="0 0 24.82 24.09" width="1" height="1">
+<use xlink:href="#pattern0_1274_75591_inner" transform="translate(-24.82 -24.09)"/>
+<use xlink:href="#pattern0_1274_75591_inner" transform="translate(0 -24.09)"/>
+<use xlink:href="#pattern0_1274_75591_inner" transform="translate(-24.82 0)"/>
+<g id="pattern0_1274_75591_inner">
+<circle cx="4.5" cy="28.5" r="4.5" fill="white"/>
+<circle cx="4.5" cy="4.5" r="4.5" fill="white"/>
+<circle cx="29.5" cy="28.5" r="4.5" fill="white"/>
+<circle cx="29.5" cy="4.5" r="4.5" fill="white"/>
+</g>
+</pattern></defs>
+</svg>

@@ -1473,6 +1473,7 @@
           "legend_config.items.color",
           "legend_config.items.value",
           "legend_config.items.description",
+          "legend_config.items.divider_after",
           "default",
           "environment",
           "slug"
@@ -1546,6 +1547,7 @@
           "legend_config.items.color",
           "legend_config.items.value",
           "legend_config.items.description",
+          "legend_config.items.divider_after",
           "default",
           "environment",
           "slug"
@@ -1585,6 +1587,7 @@
           "legend_config.items.color",
           "legend_config.items.value",
           "legend_config.items.description",
+          "legend_config.items.divider_after",
           "default",
           "environment",
           "slug"

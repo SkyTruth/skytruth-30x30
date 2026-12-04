@@ -76,6 +76,20 @@
           "sortable": true
         }
       },
+      "divider_after": {
+        "edit": {
+          "label": "divider_after",
+          "description": "",
+          "placeholder": "",
+          "visible": true,
+          "editable": true
+        },
+        "list": {
+          "label": "divider_after",
+          "searchable": true,
+          "sortable": true
+        }
+      },
       "documentId": {
         "edit": {},
         "list": {
@@ -111,6 +125,12 @@
           {
             "name": "description",
             "size": 6
+          }
+        ],
+        [
+          {
+            "name": "divider_after",
+            "size": 4
           }
         ]
       ]

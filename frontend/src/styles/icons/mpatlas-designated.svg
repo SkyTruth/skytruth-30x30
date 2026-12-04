@@ -1,0 +1,16 @@
+<svg width="17" height="17" viewBox="0 0 17 17" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<circle cx="8.25" cy="8.25" r="8.25" fill="#2D2A2A"/>
+<circle cx="8.25" cy="8.25" r="8.25" fill="url(#pattern0_1274_75587)"/>
+<defs>
+<pattern id="pattern0_1274_75587" patternUnits="userSpaceOnUse" patternTransform="matrix(54.0744 0 0 77.8274 -20.528 -31.6687)" preserveAspectRatio="none" viewBox="-2.59814 -1.5 80.7081 116.16" width="1" height="1">
+<use xlink:href="#pattern0_1274_75587_inner" transform="translate(-80.7081 -116.16)"/>
+<use xlink:href="#pattern0_1274_75587_inner" transform="translate(0 -116.16)"/>
+<use xlink:href="#pattern0_1274_75587_inner" transform="translate(-80.7081 0)"/>
+<g id="pattern0_1274_75587_inner">
+<line x1="72.7005" y1="6.92383" x2="11.9921" y2="112.074" fill="none" stroke-width="3" stroke="white"/>
+<line x1="79.409" y1="10.2603" x2="18.7006" y2="115.41" fill="none" stroke-width="3" stroke="white"/>
+<line x1="66.055" y1="3.08691" x2="5.3466" y2="108.237" fill="none" stroke-width="3" stroke="white"/>
+<line x1="59.4092" y1="-0.75" x2="-1.29916" y2="104.4" fill="none" stroke-width="3" stroke="white"/>
+</g>
+</pattern></defs>
+</svg>
