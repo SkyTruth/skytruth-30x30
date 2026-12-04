@@ -16,11 +16,6 @@ variable "location" {
 # HTTP Target Info (used in your Python code)
 #########################################
 
-variable "target_url" {
-  description = "Cloud Run endpoint URL this queue will send tasks to."
-  type        = string
-}
-
 variable "invoker_service_account_email" {
   description = "Service account email used for OIDC authentication when Cloud Tasks invokes Cloud Run."
   type        = string

@@ -1,6 +1,6 @@
 # Data Processing
 
-The purpose of this Cloud Function is to download, store, process, and update the database with current data related to protected areas. The function is called via a series of Cloud Schedulers.
+The purpose of these Cloud Run Jobs is to download, store, process, and update the database with current data related to protected areas. Each METHOD in `src/core/methods.json` has its own job, named `<project>-data-<method-with-hyphens>`. A monthly Cloud Scheduler starts the `publisher` job, and each step enqueues the next through Cloud Tasks.
 
 ## Architecture
 
@@ -24,29 +24,18 @@ Some helpful commands while developing:
 * Formatting: `poetry run ruff format`
 * Testing: `poetry run pytest`
 
-### Running the Function Locally
+### Running a Method Locally
 
-The function could can be run locally for testing either natively or via docker.
-Natively:
+The job reads its payload from the `RUN_PAYLOAD` env var, runs that METHOD once, and exits. Run it natively:
 
 ```shell
-poetry run functions-framework --source=./local.py --target=main --port=3001
+(set -a; source .env; RUN_PAYLOAD='{"METHOD": "dry_run"}' poetry run python main.py)
 ```
 
-or run it in docker - NOTE: you must have docker and docker-compose installed
+or in docker - NOTE: you must have docker and docker-compose installed
 
 ```shell
-docker compose up --build
-```
-
-Either option will expose the function on `http://localhost:3001`. It can be called like:
-
-```shell
-curl --location 'http://localhost:3001' \
---header 'Content-Type: application/json' \
---data '{
-    "METHOD": "dry_run"
-}'
+RUN_PAYLOAD='{"METHOD": "dry_run"}' docker compose up --build
 ```
 
 If writing to an actual GCP bucket you must be authorized locally to write to and read from the bucket in question.
@@ -61,23 +50,16 @@ poetry run python -c 'from src.methods.protected_seas import seed_protected_seas
 
 The function combines the exports, uploads a dated archive snapshot, and copies that snapshot to the current Protected Seas sites file. By default it uses the bucket and project configured by the local environment; they can also be supplied directly with the `bucket` and `project` arguments. Local GCP credentials must have permission to write to the target bucket.
 
-### Running Deployed Functions
+### Running Deployed Jobs
 
-Each method can be run in CLI via a statement like
-
-```shell
-gcloud functions call x30-dev-data --data '{"METHOD": "download_habitats"}' --region us-east1
-```
-
-The gcloud util has an unchangeable timeout of 5 minutes, so it might be necessary to trigger the function using cURL:
+Each method can be run in CLI by executing its job with a payload. Add `"TRIGGER_NEXT": true` to the payload to continue onto the following steps.
 
 ```shell
-curl -H "Content-Type: application/json" \
-     -H "Authorization: Bearer $(gcloud auth print-identity-token)" \
-     -d '{"METHOD": "download_habitats"}' \
-     --max-time 3600 \
-     https://us-east1-x30-399415.cloudfunctions.net/x30-dev-data
+gcloud run jobs execute x30-dev-data-download-marine-habitats --region us-east1 \
+  --update-env-vars '^@^RUN_PAYLOAD={"METHOD": "download_marine_habitats"}'
 ```
+
+The `^@^` prefix makes `@` the separator between env vars, so commas inside the JSON are kept.
 
 There are scheduled monthly jobs to download MPATLAS, Protected Seas, and Protected Planet data. The habitat data and Marine Region data is more or less static and can be run with the above statement.
 

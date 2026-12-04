@@ -35,11 +35,6 @@ module "staging" {
   analysis_function_max_instance_count               = 2
   analysis_function_max_instance_request_concurrency = 10
   analysis_function_available_memory                 = "256M"
-  data_processing_timeout_seconds                    = 3600
-  data_processing_available_memory                   = "32G"
-  data_processing_available_cpu                      = 8
-  data_processing_max_instance_count                 = 2
-  data_processing_max_instance_request_concurrency   = 5
   cloudrun_jobs_timeout_seconds                      = 10800 # 3 hours
   cloudrun_jobs_available_memory                     = "32G"
   cloudrun_jobs_available_cpu                        = 8
@@ -79,11 +74,6 @@ module "production" {
   analysis_function_max_instance_count               = 2
   analysis_function_max_instance_request_concurrency = 10
   analysis_function_available_memory                 = "256M"
-  data_processing_timeout_seconds                    = 3600
-  data_processing_available_memory                   = "32G"
-  data_processing_available_cpu                      = 8
-  data_processing_max_instance_count                 = 2
-  data_processing_max_instance_request_concurrency   = 5
   cloudrun_jobs_timeout_seconds                      = 10800 # 3 hours
   cloudrun_jobs_available_memory                     = "32G"
   cloudrun_jobs_available_cpu                        = 8

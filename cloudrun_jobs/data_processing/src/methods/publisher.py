@@ -137,9 +137,7 @@ def create_task(
     )
     run_body = {
         "overrides": {
-            "containerOverrides": [
-                {"env": [{"name": "RUN_PAYLOAD", "value": json.dumps(payload)}]}
-            ]
+            "containerOverrides": [{"env": [{"name": "RUN_PAYLOAD", "value": json.dumps(payload)}]}]
         }
     }
 

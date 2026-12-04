@@ -218,7 +218,6 @@ locals {
   cms_service       = "${upper(var.environment)}_CMS_SERVICE"
   client_service    = "${upper(var.environment)}_CLIENT_SERVICE"
   analysis_cf_name  = "${upper(var.environment)}_ANALYSIS_CF_NAME"
-  data_cf_name      = "${upper(var.environment)}_DATA_CF_NAME"
   cb_api_repository = "${upper(var.environment)}_CB_API_REPOSITORY"
   cb_api_service    = "${upper(var.environment)}_CB_API_SERVICE"
 }
@@ -234,7 +233,6 @@ module "github_values" {
     (local.cms_service)       = module.backend_cloudrun.name
     (local.client_service)    = module.frontend_cloudrun.name
     (local.analysis_cf_name)  = module.analysis_cloud_function.function_name
-    (local.data_cf_name)      = module.data_pipes_cloud_function.function_name
     (local.cb_api_repository) = module.cb_api_gcr.repository_name
     (local.cb_api_service)    = module.cb_api_cloudrun.name
     (local.cms_env_file)      = join("\n", [for key, value in local.cms_env : "${key}=${value}"])
@@ -439,27 +437,6 @@ locals {
   }]
 }
 
-module "data_pipes_cloud_function" {
-  source                           = "../cloudfunction"
-  region                           = var.gcp_region
-  project                          = var.gcp_project_id
-  vpc_connector_name               = module.network.vpc_access_connector_name
-  function_name                    = "${var.project_name}-data"
-  description                      = "Data Pipeline Cloud Function"
-  source_dir                       = "${path.root}/../../cloud_functions/data_processing"
-  runtime                          = "python313"
-  entry_point                      = "main"
-  runtime_environment_variables    = local.data_processing_env
-  secrets                          = local.data_processing_secrets
-  timeout_seconds                  = var.data_processing_timeout_seconds
-  available_memory                 = var.data_processing_available_memory
-  available_cpu                    = var.data_processing_available_cpu
-  max_instance_count               = var.data_processing_max_instance_count
-  max_instance_request_concurrency = var.data_processing_max_instance_request_concurrency
-  additional_invokers              = [google_service_account.scheduler_invoker.email]
-}
-
-
 resource "google_service_account" "data_pipes_job_sa" {
   account_id   = "${var.project_name}-data-cloudrun-job-sa"
   display_name = "SA for Cloud Run Job ${var.project_name}-data-cloudrun-job"
@@ -506,7 +483,7 @@ module "data_pipes_cloudrun_jobs" {
 }
 
 locals {
-  data_pipes_methods = jsondecode(file("${path.root}/../../cloud_functions/data_processing/src/core/methods.json"))
+  data_pipes_methods = jsondecode(file("${path.root}/../../cloudrun_jobs/data_processing/src/core/methods.json"))
 }
 
 # One Cloud Run Job per METHOD in methods.json; per-method keys override the shared sizing.
@@ -541,19 +518,6 @@ resource "google_cloud_run_v2_job_iam_member" "tasks_invoker_can_run_method_jobs
 }
 
 
-resource "google_storage_bucket_iam_member" "function_writer" {
-  bucket = google_storage_bucket.data_bucket.name
-  role   = "roles/storage.objectAdmin"
-  member = "serviceAccount:${module.data_pipes_cloud_function.service_account_email}"
-}
-
-resource "google_storage_bucket_iam_member" "function_bucket_viewer" {
-  bucket = google_storage_bucket.data_bucket.name
-  role   = "roles/storage.legacyBucketReader"
-  member = "serviceAccount:${module.data_pipes_cloud_function.service_account_email}"
-}
-
-
 resource "google_storage_bucket_iam_member" "job_writer" {
   bucket = google_storage_bucket.data_bucket.name
   role   = "roles/storage.objectAdmin"
@@ -566,24 +530,10 @@ resource "google_storage_bucket_iam_member" "job_bucket_viewer" {
   member = "serviceAccount:${google_service_account.data_pipes_job_sa.email}"
 }
 
-resource "google_storage_bucket_iam_member" "function_pmtiles_writer" {
-  bucket = google_storage_bucket.pmtiles_bucket.name
-  role   = "roles/storage.objectAdmin"
-  member = "serviceAccount:${module.data_pipes_cloud_function.service_account_email}"
-}
-
 resource "google_storage_bucket_iam_member" "job_pmtiles_writer" {
   bucket = google_storage_bucket.pmtiles_bucket.name
   role   = "roles/storage.objectAdmin"
   member = "serviceAccount:${google_service_account.data_pipes_job_sa.email}"
-}
-
-resource "google_project_iam_member" "google_cloudtasks_iam_member" {
-  count = length(var.cloud_tasks_roles)
-
-  project = var.gcp_project_id
-  role    = var.cloud_tasks_roles[count.index]
-  member  = "serviceAccount:${module.data_pipes_cloud_function.runtime_service_account_email}"
 }
 
 resource "google_project_iam_member" "job_cloudtasks_iam_member" {
@@ -619,32 +569,12 @@ resource "google_service_account" "cloudtasks_invoker" {
   display_name = "${var.project_name} Data Pipes Cloud Tasks Invoker"
 }
 
-resource "google_cloudfunctions2_function_iam_member" "cloudtasks_invoker" {
-  project        = var.gcp_project_id
-  location       = var.gcp_region
-  cloud_function = module.data_pipes_cloud_function.function_name
-  role           = "roles/cloudfunctions.invoker"
-  member         = "serviceAccount:${google_service_account.cloudtasks_invoker.email}"
-  depends_on     = [google_service_account.cloudtasks_invoker]
-}
-
-# Allow the Data Pipes Cloud Function SA to run the Cloud Run Job
-resource "google_cloud_run_v2_job_iam_member" "data_function_can_run_job" {
-  project  = var.gcp_project_id
-  location = var.gcp_region
-  name     = module.data_pipes_cloudrun_jobs.job_name
-
-  role   = "roles/run.developer"
-  member = "serviceAccount:${module.data_pipes_cloud_function.runtime_service_account_email}"
-}
-
 module "monthly_job_queue" {
   source = "../cloudtasks"
 
   queue_name = "${var.project_name}-monthly-data-pipes-jobs"
   location   = var.gcp_region
 
-  target_url                    = module.data_pipes_cloud_function.function_uri
   invoker_service_account_email = google_service_account.cloudtasks_invoker.email
 
   max_concurrent_dispatches = 1

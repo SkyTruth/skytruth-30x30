@@ -10,6 +10,12 @@
 .env
 !.env.default
 x30-399415-4269c33acb8a.json
+gcs-key.json
+
+# local environments
+.venv/
+.poetry/
+__pycache__/
 
 # Scratch directory for local tests and snippets being workshopped
 local_scratch/
