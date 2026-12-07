@@ -85,6 +85,7 @@ module "database" {
   database_user              = var.database_user
   database_password          = module.postgres_application_user_password.secret_value
   database_version           = var.database_version
+  maintenance_window         = var.database_maintenance_window
   read_only_user             = "cb_api_read_only"
   read_only_password         = module.postgres_read_only_user_password.secret_value
   network_id                 = module.network.network_id
