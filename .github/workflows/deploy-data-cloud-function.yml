@@ -37,12 +37,7 @@ jobs:
           python-version: '3.13'
 
       - name: Install Poetry
-        uses: abatilo/actions-poetry@v3
-        with:
-          poetry-version: '2.1.3'
-
-      - name: Configure Poetry (no venvs; install into runner)
-        run: poetry config virtualenvs.create false
+        run: pip install poetry==2.1.3
 
       - name: Install dependencies
         run: poetry install --no-interaction --no-ansi
