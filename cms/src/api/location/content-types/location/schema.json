@@ -86,7 +86,9 @@
       "type": "integer"
     },
     "terrestrial_target": {
-      "type": "integer"
+      "type": "integer",
+      "min": 0,
+      "max": 100
     },
     "terrestrial_target_year": {
       "type": "integer"
