@@ -97,6 +97,7 @@ from src.methods.tileset_processes import (
     create_and_update_climate_resilient_coral_tileset,
     create_and_update_country_tileset,
     create_and_update_eez_tileset,
+    create_and_update_iho_seas_tileset,
     create_and_update_marine_habitat_tileset,
     create_and_update_marine_regions_tileset,
     create_and_update_mpatlas_tileset,
@@ -788,6 +789,11 @@ def dispatch_publisher(
 
         case "update_mpatlas_tileset":
             create_and_update_mpatlas_tileset(
+                verbose=verbose,
+            )
+
+        case "update_iho_seas_tileset":
+            create_and_update_iho_seas_tileset(
                 verbose=verbose,
             )
 

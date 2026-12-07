@@ -406,6 +406,44 @@ def test_protected_area_process():
     assert set(out.columns) == expected
 
 
+def test_iho_seas_tileset_publishes_each_sea_and_the_stitched_mediterranean(monkeypatch):
+    calls = {}
+
+    def mock_run_vector_pmtiles_pipeline(config, *, read_source):
+        calls["config"] = config
+        calls["gdf"] = read_source(config.source_bucket, config.source_file)
+
+    def mock_load_iho_regions():
+        return gpd.GeoDataFrame(
+            {
+                "location": ["3315", "1904", "MEDI"],
+                "NAME": ["Alboran Sea", "Indian Ocean", "Mediterranean Region"],
+                "area": [1, 2, 1],
+            },
+            geometry=[box(0, 0, 1, 1), box(1, 1, 2, 2), box(0, 0, 1, 1)],
+            crs="EPSG:4326",
+        )
+
+    monkeypatch.setattr(
+        vtp, "run_vector_pmtiles_pipeline", mock_run_vector_pmtiles_pipeline, raising=True
+    )
+    monkeypatch.setattr(vtp, "load_iho_regions", mock_load_iho_regions, raising=True)
+
+    tp.create_and_update_iho_seas_tileset(
+        output_bucket="pmtiles-bkt",
+        output_blob="iho_seas.pmtiles",
+        archive_bucket="archive-bkt",
+        archive_blob="maps/iho_seas/iho_seas_Dec2026.pmtiles",
+        layer_name="iho_seas",
+        display_name="IHO Seas",
+    )
+
+    assert calls["config"].output_blob == "iho_seas.pmtiles"
+    assert calls["config"].layer_name == "iho_seas"
+    assert list(calls["gdf"]["location"]) == ["3315", "1904", "MEDI"]
+    assert set(calls["gdf"].columns) == {"location", "geometry"}
+
+
 HABITAT_PARAMS = {
     "mangroves": {"file_name": "habitats/mangroves.gpkg.gz", "source": "gpkg"},
     "seagrasses": {"file_name": "habitats/seagrasses.zip", "source": "wcmc"},

@@ -346,6 +346,7 @@ LONG_RUNNING_TASKS = [
     "update_terrestrial_protected_areas_tileset",
     "update_mangroves_tileset",
     "update_seagrasses_tileset",
+    "update_iho_seas_tileset",
     "generate_iho_pa_intersections",
     "generate_buffered_iho_pa_intersections",
 ]
