@@ -25,6 +25,10 @@ export const getModellingQueryKey = (tab: string, layerId: string, isCbApiActive
 const getCbApiUrl = (endpoint: string) =>
   `${process.env.NEXT_PUBLIC_CB_API_URL.replace(/\/+$/, '')}/${endpoint}`;
 
+export const warmCbApi = () => {
+  axios.get(getCbApiUrl('health')).catch(() => {});
+};
+
 export const fetchModelling = async (tab: string, feature: Feature, isCbApiActive: boolean) => {
   const body = { environment: tab, geometry: feature };
 

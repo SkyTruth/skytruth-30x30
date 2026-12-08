@@ -1,13 +1,15 @@
-import { ComponentProps } from 'react';
+import { ComponentProps, useEffect } from 'react';
 
 import { QueryClient, dehydrate } from '@tanstack/react-query';
 import type { GetServerSideProps } from 'next';
 
 import { PAGES } from '@/constants/pages';
+import { useFeatureFlag } from '@/hooks/use-feature-flag';
 import MapLayout from '@/layouts/map';
 import { fetchTranslations } from '@/lib/i18n';
 import mapParamsToSearchParams from '@/lib/mapparams-to-searchparams';
 import { getServiceUnavailableProps, isBackendDown } from '@/lib/service-unavailable';
+import { CB_API_FLAG, warmCbApi } from '@/lib/utils/fetch-modelling';
 import { FCWithMessages } from '@/types';
 import { getLocations } from '@/types/generated/location';
 import { MapTypes } from '@/types/map';
@@ -17,6 +19,13 @@ import { LayoutProps } from '../_app';
 const ConservationBuilderPage: FCWithMessages & {
   layout: LayoutProps<Record<string, never>, ComponentProps<typeof MapLayout>>;
 } = () => {
+  // TODO: TECH-3876, clean up the use_cb_api feature flag
+  const isCbApiActive = Boolean(useFeatureFlag(CB_API_FLAG));
+
+  useEffect(() => {
+    if (isCbApiActive) warmCbApi();
+  }, [isCbApiActive]);
+
   return null;
 };
 
