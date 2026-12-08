@@ -81,24 +81,27 @@ const MapDetails: FCWithMessages = () => {
         },
       },
       countryHighseas: {
-        locationTypes: ['country', 'highseas'],
+        locationTypes: ['country', 'highseas', 'sea'],
         component: NationalHighSeasTable,
         title: {
           summary: {
             country: t('environmental-conservation-location'),
             highseas: t('environmental-conservation-high-seas'),
+            sea: t('environmental-conservation-location'),
             // Fallback to use in case the slug/code isn't defined, in order to prevent crashes
             fallback: t('environmental-conservation'),
           },
           marine: {
             country: t('marine-conservation-location'),
             highseas: t('marine-conservation-high-seas'),
+            sea: t('marine-conservation-location'),
             // Fallback to use in case the slug/code isn't defined, in order to prevent crashes
             fallback: t('marine-conservation'),
           },
           terrestrial: {
             country: t('terrestrial-conservation-location'),
             highseas: t('terrestrial-conservation-high-seas'),
+            sea: t('terrestrial-conservation-location'),
             // Fallback to use in case the slug/code isn't defined, in order to prevent crashes
             fallback: t('terrestrial-conservation'),
           },

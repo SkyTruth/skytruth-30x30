@@ -205,6 +205,7 @@ const SidebarDetails: FCWithMessages = () => {
           bgColorClassName="bg-orange"
           countries={memberCountries}
           isCustomRegion={isCustomRegion}
+          isSeas={titleCountry?.type === 'sea'}
         />
         <TabsList className="relative top-px mt-5 w-full flex-shrink-0">
           <TabsTrigger value="summary">{t('summary')}</TabsTrigger>
