@@ -297,6 +297,7 @@ const MainMap: FCWithMessages = () => {
         onMouseMove={!disableMouseMove && handleMouseMove}
         onMouseOut={handleMouseOut}
         attributionControl={false}
+        logoPosition="bottom-right"
         cursor={cursor}
       >
         <>
@@ -321,6 +322,7 @@ MainMap.messages = [
   ...ZoomControls.messages,
   ...Screenshot.messages,
   ...DrawControls.messages,
+  ...Attributions.messages,
   // Indirectly imported by the layer manager
   ...GenericPopup.messages,
   ...ProtectedAreaPopup.messages,

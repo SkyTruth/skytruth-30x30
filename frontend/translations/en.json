@@ -327,6 +327,7 @@
       "screenshot-downloading": "Downloading...",
       "screenshot-preview-loading": "Generating preview...",
       "screenshot-dialog-title": "Download Map Preview",
+      "map-credits": "Map credits",
       "screenshot-tooltip": "Download a screenshot of the map"
     },
     "mobile-disclaimer-dialog": {

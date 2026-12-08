@@ -3,18 +3,37 @@
 @tailwind utilities;
 
 .mapboxgl-ctrl-bottom-right {
-  @apply !right-[400px];
+  @apply flex items-end gap-2.5;
 }
-.mapboxgl-ctrl-bottom-left {
-  @apply !right-[345px] !bottom-5 !left-auto;
+
+.mapboxgl-ctrl-bottom-right .mapboxgl-ctrl {
+  @apply !m-0 !mb-2.5;
+}
+
+.mapboxgl-ctrl-bottom-right .mapboxgl-ctrl-attrib {
+  @apply !mb-1.5;
+}
+
+.mapboxgl-ctrl-bottom-right .legend-ctrl {
+  @apply order-last !mb-0;
 }
 
 .mapboxgl-ctrl-attrib-button {
-  @apply !p-0;
+  @apply !bottom-0 !top-auto !bg-transparent !p-0;
+}
+
+.mapboxgl-ctrl-attrib.mapboxgl-compact:not(.mapboxgl-compact-show) {
+  @apply !bg-transparent;
 }
 
 .mapboxgl-ctrl-attrib-inner {
-  @apply px-2 max-w-[100vw] md:max-w-[calc(100vw_-_460px_-_40px_-_16px)] py-1 overflow-hidden font-sans text-xs text-left whitespace-nowrap text-ellipsis;
+  @apply max-w-[320px] font-sans text-xs leading-5;
+}
+
+.mapboxgl-ctrl-attrib-inner a[href*='mapbox.com/about/maps'] ~ a[href*='mapbox.com/about/maps'],
+.mapbox-improve-map ~ .mapbox-improve-map,
+.screenshot-capture .mapbox-improve-map {
+  @apply hidden;
 }
 
 .mapboxgl-popup-content {
