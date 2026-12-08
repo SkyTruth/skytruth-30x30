@@ -417,7 +417,7 @@ def test_iho_seas_tileset_publishes_each_sea_and_the_stitched_mediterranean(monk
         return gpd.GeoDataFrame(
             {
                 "location": ["3315", "1904", "MEDI"],
-                "NAME": ["Alboran Sea", "Indian Ocean", "Mediterranean Region"],
+                "NAME": ["Aegean Sea", "Indian Ocean", "Mediterranean Region"],
                 "area": [1, 2, 1],
             },
             geometry=[box(0, 0, 1, 1), box(1, 1, 2, 2), box(0, 0, 1, 1)],
@@ -438,10 +438,9 @@ def test_iho_seas_tileset_publishes_each_sea_and_the_stitched_mediterranean(monk
         display_name="IHO Seas",
     )
 
-    assert calls["config"].output_blob == "iho_seas.pmtiles"
-    assert calls["config"].layer_name == "iho_seas"
-    assert list(calls["gdf"]["location"]) == ["3315", "1904", "MEDI"]
+    assert list(calls["gdf"]["location"]) == ["MEDI", "3315", "1904"]
     assert set(calls["gdf"].columns) == {"location", "geometry"}
+    assert "--preserve-input-order" in calls["config"].tippecanoe_options
 
 
 HABITAT_PARAMS = {

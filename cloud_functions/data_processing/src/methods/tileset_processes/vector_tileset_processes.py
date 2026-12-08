@@ -485,6 +485,8 @@ def create_and_update_iho_seas_tileset(
         display_name=display_name,
         verbose=verbose,
         keep_temp=keep_temp,
+        # Tippecanoe sorts features geographically unless told to keep read_iho_seas's order
+        tippecanoe_options=["--preserve-input-order"],
     )
 
     return run_vector_pmtiles_pipeline(config, read_source=read_iho_seas)
@@ -493,7 +495,10 @@ def create_and_update_iho_seas_tileset(
 def read_iho_seas(_bucket: str, _source_file: str) -> gpd.GeoDataFrame:
     """IHO sea areas keyed by `location`: the MRGID, or MEDI for the stitched
     Mediterranean Region, which overlaps its member seas."""
-    return load_iho_regions()[["location", "geometry"]]
+    seas = load_iho_regions()[["location", "geometry"]]
+    # Tiles draw in input order, so MEDI goes first to keep member seas on top for clicks
+    is_medi = seas["location"] == "MEDI"
+    return pd.concat([seas[is_medi], seas[~is_medi]])
 
 
 def create_and_update_marine_habitat_tileset(
