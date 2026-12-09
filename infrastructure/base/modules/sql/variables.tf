@@ -44,6 +44,25 @@ variable "database_password" {
   description = "Password for the database user"
 }
 
+variable "read_only_user" {
+  type        = string
+  description = "Name of the database user granted read-only access"
+}
+
+variable "read_only_password" {
+  type        = string
+  description = "Password for the read-only database user"
+}
+
+variable "maintenance_window" {
+  type = object({
+    day          = number
+    hour         = number
+    update_track = string
+  })
+  description = "Cloud SQL maintenance window. day: 1 (Mon) to 7 (Sun); hour: 0-23 UTC; update_track: canary | stable | week5"
+}
+
 variable "enable_backups" {
   type        = bool
   default     = true

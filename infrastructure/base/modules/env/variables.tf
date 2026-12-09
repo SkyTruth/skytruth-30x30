@@ -108,6 +108,20 @@ variable "database_user" {
   description = "Name of the database user"
 }
 
+variable "database_version" {
+  type        = string
+  description = "Cloud SQL database version, e.g. POSTGRES_18. Changing it on an existing instance is an in-place major version upgrade"
+}
+
+variable "database_maintenance_window" {
+  type = object({
+    day          = number
+    hour         = number
+    update_track = string
+  })
+  description = "Cloud SQL maintenance window. day: 1 (Mon) to 7 (Sun); hour: 0-23 UTC; update_track: canary | stable | week5"
+}
+
 variable "backend_path_prefix" {
   type        = string
   description = "Path prefix for the backend service"
@@ -126,6 +140,11 @@ variable "functions_path_prefix" {
 variable "analysis_function_path_prefix" {
   type        = string
   description = "Path prefix for the analysis function"
+}
+
+variable "cb_api_path_prefix" {
+  type        = string
+  description = "Path prefix for the cb_api service"
 }
 
 variable "analysis_function_timeout_seconds" {

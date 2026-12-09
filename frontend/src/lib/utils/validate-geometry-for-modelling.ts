@@ -2,33 +2,37 @@ import type { QueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import type { Feature } from 'geojson';
 
-import { ModellingData } from '@/types/modelling';
-
-const fetchModelling = async (tab: string, feature: Feature) => {
-  return axios.post<ModellingData>(process.env.NEXT_PUBLIC_ANALYSIS_CF_URL, {
-    environment: tab,
-    geometry: feature,
-  });
-};
+import { fetchModelling, getModellingQueryKey } from '@/lib/utils/fetch-modelling';
+import { getModellingLimitError, ModellingLimitError } from '@/lib/utils/modelling-limits';
 
 /**
  * Validates a geometry by calling the analysis API via React Query's fetchQuery.
- * On success the result is cached under ['modelling', tab, layerId] so the
- * Modelling component gets a cache hit and avoids a duplicate request.
+ * On success the result is cached under getModellingQueryKey so the Modelling
+ * component gets a cache hit and avoids a duplicate request.
  */
 export async function validateGeometryForModelling(
   queryClient: QueryClient,
   tab: string,
   layerId: string,
-  feature: Feature
-): Promise<{ valid: boolean }> {
+  feature: Feature,
+  // TODO: TECH-3876, clean up the use_cb_api feature flag: remove this parameter
+  isCbApiActive: boolean
+): Promise<{ valid: boolean; limitError?: ModellingLimitError }> {
   try {
-    await queryClient.fetchQuery(['modelling', tab, layerId], () => fetchModelling(tab, feature), {
-      staleTime: Infinity,
-      retry: false,
-    });
+    await queryClient.fetchQuery(
+      getModellingQueryKey(tab, layerId, isCbApiActive),
+      () => fetchModelling(tab, feature, isCbApiActive),
+      {
+        staleTime: Infinity,
+        retry: false,
+      }
+    );
     return { valid: true };
   } catch (error) {
+    const limitError = getModellingLimitError(error);
+    if (limitError) {
+      return { valid: false, limitError };
+    }
     if (axios.isAxiosError(error) && error.response?.status === 400) {
       const data = error.response.data;
       if (typeof data === 'string' && data.includes('Invalid geometry')) {

@@ -1,45 +1,26 @@
-import { FC, useEffect, useMemo } from 'react';
+import { FC, useEffect } from 'react';
 
 import { useQuery } from '@tanstack/react-query';
-import type { GeoJSONObject } from '@turf/turf';
-import axios, { isAxiosError } from 'axios';
-import type { Feature } from 'geojson';
-import { useAtomValue, useSetAtom } from 'jotai';
+import { isAxiosError } from 'axios';
+import { useSetAtom } from 'jotai';
 
 import { conservationStatsImpressed } from '@/components/analytics/heap';
-import {
-  modellingAtom,
-  customLayersAtom,
-  modellingCustomLayerIdAtom,
-} from '@/containers/map/store';
+import { modellingAtom } from '@/containers/map/store';
 import { useSyncMapContentSettings } from '@/containers/map/sync-settings';
-import { extractPolygons } from '@/lib/utils/file-upload';
-import { ModellingData } from '@/types/modelling';
-
-const fetchModelling = async (tab: string, feature: Feature) => {
-  return axios.post<ModellingData>(process.env.NEXT_PUBLIC_ANALYSIS_CF_URL, {
-    environment: tab,
-    geometry: feature,
-  });
-};
+import { useFeatureFlag } from '@/hooks/use-feature-flag';
+import useModellingFeature from '@/hooks/use-modelling-feature';
+import { useFhpAnalysis } from '@/hooks/use-modelling-stat';
+import { CB_API_FLAG, fetchModelling, getModellingQueryKey } from '@/lib/utils/fetch-modelling';
+import { getModellingLimitError, getModellingLimitMessage } from '@/lib/utils/modelling-limits';
 
 const Modelling: FC = () => {
-  const modellingLayerId = useAtomValue(modellingCustomLayerIdAtom);
-  const customLayers = useAtomValue(customLayersAtom);
+  const { feature, layerId: modellingLayerId } = useModellingFeature();
   const setModellingState = useSetAtom(modellingAtom);
 
   const [{ tab }] = useSyncMapContentSettings();
-
-  const modellingLayer = modellingLayerId ? customLayers[modellingLayerId] : null;
-
-  const feature = useMemo(() => {
-    if (!modellingLayer) return null;
-    try {
-      return extractPolygons(modellingLayer.feature as GeoJSONObject).feature;
-    } catch {
-      return null;
-    }
-  }, [modellingLayer]);
+  // TODO: TECH-3876, clean up the use_cb_api feature flag so stats always come from
+  // cb_api
+  const isCbApiActive = Boolean(useFeatureFlag(CB_API_FLAG));
 
   const getErrorMessageKey = (req: unknown): string => {
     if (!isAxiosError(req)) return 'general-stats-error';
@@ -56,8 +37,8 @@ const Modelling: FC = () => {
   };
 
   const { isFetching, isSuccess, data } = useQuery(
-    ['modelling', tab, modellingLayerId],
-    () => fetchModelling(tab, feature),
+    getModellingQueryKey(tab, modellingLayerId, isCbApiActive),
+    () => fetchModelling(tab, feature, isCbApiActive),
     {
       enabled: Boolean(feature) && ['marine', 'terrestrial'].includes(tab),
       select: ({ data }) => data,
@@ -65,20 +46,32 @@ const Modelling: FC = () => {
       staleTime: Infinity,
       retry: false,
       onError: (req) => {
+        const limitError = getModellingLimitError(req);
+        const { key, values } = limitError
+          ? getModellingLimitMessage(limitError)
+          : { key: getErrorMessageKey(req), values: undefined };
+
         setModellingState((prevState) => ({
           ...prevState,
           status: 'error',
-          errorMessage: getErrorMessageKey(req),
+          errorMessage: key,
+          errorValues: values,
         }));
       },
     }
   );
 
+  // On the marine tab, a shape can add only fully/highly protected area (inside an MPA that
+  // isn't fully/highly protected), so wait for that analysis too and count its locations
+  const fhpAnalysis = useFhpAnalysis(isCbApiActive && tab === 'marine');
+  const hasLocations =
+    data?.locations_area?.length > 0 || fhpAnalysis.data?.locations_area?.length > 0;
+
   useEffect(() => {
-    if (isFetching) {
+    if (isFetching || fhpAnalysis.isFetching) {
       setModellingState((prevState) => ({ ...prevState, status: 'running' }));
     } else if (isSuccess) {
-      if (data?.locations_area?.length > 0) {
+      if (hasLocations) {
         setModellingState((prevState) => ({ ...prevState, status: 'success', data }));
         conservationStatsImpressed({
           countries: data.locations_area.flatMap((loc) => loc.code),
@@ -98,7 +91,7 @@ const Modelling: FC = () => {
         });
       }
     }
-  }, [setModellingState, isFetching, isSuccess, data, tab]);
+  }, [setModellingState, isFetching, isSuccess, data, tab, fhpAnalysis.isFetching, hasLocations]);
 
   return null;
 };

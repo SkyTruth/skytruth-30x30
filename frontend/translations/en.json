@@ -16,6 +16,12 @@
       "page-title": "Internal server error",
       "page-description": "Something went wrong. We are working on the problem."
     },
+    "503": {
+      "page-title": "Service unavailable",
+      "page-description": "We're having trouble reaching our servers. Please try again later or reach out to <link>support@skytruth.org</link> for assistance.",
+      "maintenance-page-title": "Planned Maintenance",
+      "maintenance-page-description": "We're currently conducting planned maintenance. Please reach out to <link>support@skytruth.org</link> for assistance in the meantime."
+    },
     "progress-tracker": {},
     "conservation-builder": {}
   },
@@ -59,7 +65,7 @@
       "cancel-drawing": "Cancel drawing",
       "upload-layer": "Upload layer",
       "max-layers-reached": "Maximum of {max} custom layers reached. Remove a layer to add more.",
-      "invalid-geometry-for-stats": "The uploaded layer has an invalid geometry and cannot be used for statistics calculation.",
+      "invalid-geometry-for-stats": "This shape has an invalid geometry and cannot be used for statistics calculation.",
       "uploading-layer-to-map": "Uploading layer to map...",
       "loading-data": "Loading data...",
       "draw-upload-directions": "<b>Draw</b> or <b>upload</b> a shape on the map to build a custom conservation scenario",
@@ -76,8 +82,21 @@
       "marine-existing-conservation": "Existing marine conservation coverage",
       "new-added-area": "New added area",
       "administrative-boundary": "Administrative boundary",
+      "existing-area": "Existing area",
+      "added-area": "Added area",
       "national-level-contribution": "National level contribution",
       "global": "Global",
+      "globe": "Globe",
+      "national-level-section": "National Level Contribution",
+      "regions-and-seas-section": "Regional Level Contribution",
+      "global-section": "Global Level Contribution",
+      "fully-highly-protected": "Fully / Highly Protected",
+      "fully-highly-protected-sources": "Protection status definitions and existing data:",
+      "habitat-protection": "Habitat Protection",
+      "newly-protected-habitat": "Newly protected habitat",
+      "still-calculating-habitats": "Still calculating {habitats}...",
+      "calculating-habitat-protection": "Calculating habitat protection...",
+      "habitat-data-error": "Some habitat data couldn't load.",
       "level-of-fishing-protection": "Level of Fishing Protection",
       "summary": "Summary",
       "terrestrial": "Terrestrial",
@@ -278,6 +297,18 @@
       "percentage": "{percentage}%",
       "new-added-area": "{area} km² of new added area"
     },
+    "chart-contribution": {
+      "added": "Added",
+      "total": "Total",
+      "total-percentage": "{percentage}<sign>%</sign>",
+      "added-percentage": "+{percentage}<sign>%</sign>",
+      "previous-percentage": "was {percentage}<sign>%</sign>",
+      "protected-area": "{protectedArea} km² <added>(+{addedArea} km²)</added> <total>of {totalArea} km² protected</total>",
+      "target": "{percentage}% target",
+      "percentage": "{percentage}%",
+      "summary": "{addedArea} square kilometers newly protected, for a total of {protectedArea} out of {totalArea} square kilometers protected ({percentage}).",
+      "summary-target": "Target: {percentage}%."
+    },
     "tooltip-button": {
       "info": "Info",
       "data-source": "Data source",
@@ -326,6 +357,10 @@
       "features-excluded-info": "One or more features were excluded because they were not polygons.",
       "no-intersection-error": "No data found. This is likely because your custom area does not intersect with an unprotected {environment} area.",
       "invalid-geometry": "Invalid geometry. The uploaded shape could not be processed.",
+      "area-too-large-error": "This area is {value, number, integer} km², larger than the {limit, number, integer} km² limit for statistics. Draw or upload a smaller area.",
+      "too-many-vertices-error": "This shape has {value, number, integer} vertices, more than the {limit, number, integer} allowed for statistics. Simplify it and try again.",
+      "too-wide-error": "This shape spans {value, number, integer}° of longitude, more than the {limit, number, integer}° allowed for statistics. Draw or upload a narrower area.",
+      "request-too-large-error": "This shape is too large to calculate statistics. Simplify it and try again.",
       "general-stats-error": "An error occurred calculating statistics. Please try again or upload a different geometry."
     }
   },
