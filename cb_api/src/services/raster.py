@@ -4,7 +4,13 @@ from typing import Any
 import sqlalchemy
 
 from src.services.constants import RasterHabitats
-from src.services.geometry import JSON, USER_DATA_CTES, get_geojson, validate_geometry_topology
+from src.services.geometry import (
+    JSON,
+    USER_DATA_CTES,
+    get_geojson,
+    validate_geometry_area,
+    validate_geometry_topology,
+)
 
 
 def serialize_raster_habitats_response(
@@ -57,6 +63,7 @@ def get_raster_habitats_stats(
     geometry = get_geojson(geojson)
     with engine.connect() as conn:
         validate_geometry_topology(conn, geometry)
+        validate_geometry_area(conn, geometry)
         stmt = sqlalchemy.text(
             f"""
                 WITH

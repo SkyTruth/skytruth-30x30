@@ -1,4 +1,4 @@
-import { Fragment, ReactNode, useState } from 'react';
+import { ComponentProps, Fragment, ReactNode, useState } from 'react';
 
 import Linkify from 'react-linkify';
 
@@ -22,6 +22,8 @@ interface TooltipButtonProps {
   text: string;
   sources?: Source | Source[];
   extraContent?: ReactNode;
+  sourcesLabel?: string;
+  side?: ComponentProps<typeof PopoverContent>['side'];
 }
 
 const TooltipButton: FCWithMessages<TooltipButtonProps> = ({
@@ -29,6 +31,8 @@ const TooltipButton: FCWithMessages<TooltipButtonProps> = ({
   text,
   sources,
   extraContent,
+  sourcesLabel,
+  side,
 }) => {
   const t = useTranslations('components.tooltip-button');
 
@@ -58,6 +62,7 @@ const TooltipButton: FCWithMessages<TooltipButtonProps> = ({
         </Button>
       </PopoverTrigger>
       <PopoverContent
+        side={side}
         align="center"
         className="flex max-w-[300px] flex-col gap-6 font-mono text-xs"
       >
@@ -83,7 +88,7 @@ const TooltipButton: FCWithMessages<TooltipButtonProps> = ({
 
         {Array.isArray(sources) && (
           <div className="">
-            <span>{t('data-sources:')} </span>
+            <span>{sourcesLabel ?? t('data-sources:')} </span>
             {sources.map(({ documentId, title, url }, index) => (
               <Fragment key={documentId}>
                 {renderSource(url, title)}

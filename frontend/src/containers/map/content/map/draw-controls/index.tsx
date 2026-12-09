@@ -14,6 +14,7 @@ import {
 import { useMapboxDraw, UseMapboxDrawProps } from '@/components/map/draw-controls/hooks';
 import {
   bboxLocationAtom,
+  customAreaErrorAtom,
   customLayersAtom,
   drawStateAtom,
   modellingAtom,
@@ -21,6 +22,7 @@ import {
 } from '@/containers/map/store';
 import { useSyncMapContentSettings } from '@/containers/map/sync-settings';
 import { useFeatureFlag } from '@/hooks/use-feature-flag';
+import { useModellingLimitMessage } from '@/hooks/use-modelling-limit-message';
 import { createCustomLayer } from '@/lib/utils/create-custom-layer';
 import { CB_API_FLAG } from '@/lib/utils/fetch-modelling';
 import { getGeoJSONBoundingBox } from '@/lib/utils/geo';
@@ -36,6 +38,8 @@ const DrawControls: FCWithMessages = () => {
   const setModellingCustomLayerId = useSetAtom(modellingCustomLayerIdAtom);
   const [customLayers, setCustomLayers] = useAtom(customLayersAtom);
   const setBboxLocation = useSetAtom(bboxLocationAtom);
+  const setCustomAreaError = useSetAtom(customAreaErrorAtom);
+  const getLimitMessage = useModellingLimitMessage();
   // TODO: TECH-3876, clean up the use_cb_api feature flag so drawn shapes are always
   // validated against cb_api
   const isCbApiActive = Boolean(useFeatureFlag(CB_API_FLAG));
@@ -81,7 +85,7 @@ const DrawControls: FCWithMessages = () => {
           setModelling((prevState) => ({ ...prevState, active: true, status: 'running' }));
         }
 
-        const { valid } = await validateGeometryForModelling(
+        const { valid, limitError } = await validateGeometryForModelling(
           queryClient,
           tab,
           layer.id,
@@ -97,7 +101,10 @@ const DrawControls: FCWithMessages = () => {
           if (!modellingState.active) {
             setModelling({ active: false, status: 'idle', data: null, errorMessage: undefined });
           }
-        } else if (!modellingState.active) {
+          setCustomAreaError(
+            limitError ? getLimitMessage(limitError) : t('invalid-geometry-for-stats')
+          );
+        } else {
           setModellingCustomLayerId(layer.id);
         }
       })();
@@ -109,6 +116,8 @@ const DrawControls: FCWithMessages = () => {
       modellingState.active,
       queryClient,
       isCbApiActive,
+      getLimitMessage,
+      setCustomAreaError,
       setCustomLayers,
       setModellingCustomLayerId,
       setBboxLocation,
@@ -138,6 +147,7 @@ const DrawControls: FCWithMessages = () => {
   return null;
 };
 
-DrawControls.messages = ['containers.map-sidebar-main-panel'];
+// services.uploads is needed for the area, vertex, and request size limit messages
+DrawControls.messages = ['containers.map-sidebar-main-panel', 'services.uploads'];
 
 export default DrawControls;

@@ -7,9 +7,10 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.engine import Engine
 
-from src.config import ALLOWED_ORIGINS, get_settings
+from src.config import ALLOWED_ORIGINS, MAX_REQUEST_BYTES, get_settings
 from src.db import create_db_engine
 from src.errors import BadRequestError, register_error_handlers
+from src.middleware import RequestSizeLimitMiddleware
 from src.schemas import (
     AnalysisRequest,
     Environment,
@@ -37,6 +38,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
 
 app = FastAPI(title="Conservation Builder API", lifespan=lifespan)
 
+app.add_middleware(RequestSizeLimitMiddleware, max_bytes=MAX_REQUEST_BYTES)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
