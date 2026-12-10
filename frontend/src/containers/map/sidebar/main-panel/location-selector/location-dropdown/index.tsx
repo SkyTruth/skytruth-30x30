@@ -79,7 +79,7 @@ const LocationDropdown: FCWithMessages<LocationDropdownProps> = ({
           const { code, type } = item;
           const locationName = resolveName(item);
 
-          const locationType = LocationType[type] || LocationType.country;
+          const locationType = LocationType[type];
           const Selected = isCustomRegionTab ? XCircle : Check;
 
           if (!locationName) return null;
@@ -95,7 +95,7 @@ const LocationDropdown: FCWithMessages<LocationDropdownProps> = ({
                     {locationName}
                   </div>
                   <span className="flex flex-shrink-0 items-center font-mono text-xs capitalize text-gray-300">
-                    {t(locationType)}
+                    {locationType ? t(locationType) : null}
                   </span>
                 </div>
               </CommandItem>
