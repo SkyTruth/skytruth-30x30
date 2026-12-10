@@ -347,11 +347,11 @@ def test_fetch_updated_site_details_updates_attributes_and_fetches_changed_bound
     assert fetched == ["boundary", "withheld", "failed", "new", "new-withheld"]
     assert updates.removed_ids == ["removed"]
     assert updates.failures == [{"ps_id": "failed", "error": "detail failed"}]
-    assert updates.withheld_new_ids == ["new-withheld"]
+    assert updates.withheld_ids == ["withheld", "new-withheld"]
     assert not updates.complete
 
     changed = updates.changed_gdf.set_index("ps_id")
-    assert list(changed.index) == ["attr-only", "boundary", "withheld", "new"]
+    assert list(changed.index) == ["attr-only", "boundary", "new"]
     # Attribute-only: search attributes, local geometry
     assert changed.loc["attr-only", "site_name"] == "New attr-only"
     assert changed.loc["attr-only", "lfp"] == 2
@@ -362,8 +362,6 @@ def test_fetch_updated_site_details_updates_attributes_and_fetches_changed_bound
     assert changed.loc["boundary", "lfp"] == 2
     assert changed.loc["boundary", "type"] == "MPA"
     assert changed.loc["boundary", "geometry"].equals(Point(100, 0))
-    # Withheld but already stored: keep the local geometry
-    assert changed.loc["withheld", "geometry"].equals(Point(2, 0))
 
 
 def test_fetch_updated_site_details_stops_at_time_budget(monkeypatch):
@@ -535,6 +533,15 @@ def test_update_protected_seas_data_saves_partial_sync_without_advancing_date(mo
     uploaded = calls[0][3].set_index("ps_id")
     assert uploaded.loc["2", "site_name"] == "Changed"
     assert set(uploaded["last_updated"]) == {"2026-01-01"}
+
+
+def test_update_protected_seas_data_drops_sites_with_withheld_boundaries(monkeypatch):
+    """Remove a stored site once Navigator withholds its boundary."""
+    updates = _empty_updates(withheld_ids=["2"])
+
+    _, calls = _run_update(monkeypatch, _local_sites(ps_id=["1", "2"]), updates)
+
+    assert calls[0][3]["ps_id"].tolist() == ["1"]
 
 
 def test_update_protected_seas_data_writes_only_known_columns(monkeypatch):

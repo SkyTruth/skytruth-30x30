@@ -177,8 +177,8 @@ class RateLimiter:
 class BoundaryWithheldError(ValueError):
     """Site Details returned no boundary.
 
-    Navigator withholds some boundaries for redistribution reasons. Not an
-    error or a deletion, the site is treated as attribute-only.
+    Navigator withholds some boundaries for redistribution reasons. The site is
+    dropped from the dataset, so a redacted boundary isn't kept.
     """
 
 
@@ -273,8 +273,8 @@ class SiteUpdates:
     # a later run retries them
     failures: list[dict] = field(default_factory=list)
     unfinished_ids: list[str] = field(default_factory=list)
-    # New sites with a withheld boundary, nothing to store
-    withheld_new_ids: list[str] = field(default_factory=list)
+    # Sites with a withheld boundary, dropped from the dataset
+    withheld_ids: list[str] = field(default_factory=list)
 
     @property
     def complete(self) -> bool:
@@ -328,6 +328,7 @@ def fetch_updated_site_details(
     fetched = {}
     failures = []
     unfinished = []
+    withheld = []
 
     for position, ps_id in enumerate(tqdm(need_boundary)):
         if time_budget_seconds is not None and time.monotonic() - started > time_budget_seconds:
@@ -337,15 +338,15 @@ def fetch_updated_site_details(
             site = load_protected_seas_site(ps_id, keep_bounds=False, rate_limiter=rate_limiter)
             fetched[ps_id] = site.geometry.iloc[0]
         except BoundaryWithheldError:
-            # Keeps its stored geometry, or is skipped below if new
-            pass
+            withheld.append(ps_id)
         except Exception as exc:
             failures.append({"ps_id": ps_id, "error": str(exc)})
 
     logger.info({"message": f"fetched {len(fetched)} boundary(ies)"})
 
-    # Leave failed and unfinished sites out so their stored rows stay as is
-    skipped = [f["ps_id"] for f in failures] + unfinished
+    # Leave failed and unfinished sites out so their stored rows stay as is,
+    # and leave withheld ones out so they are dropped
+    skipped = [f["ps_id"] for f in failures] + unfinished + withheld
     columns = [c for c in SITE_ATTRIBUTE_COLUMNS if c in active.columns]
     attrs = active.loc[~active["ps_id"].isin(skipped), columns].set_index("ps_id")
 
@@ -354,24 +355,19 @@ def fetch_updated_site_details(
     if fetched:
         geometry.update(pd.Series(fetched, dtype=object))
 
-    # New sites with a withheld boundary have no geometry
-    has_geometry = geometry.notna()
-    withheld_new = attrs.index[~has_geometry].tolist()
-    if has_geometry.any():
-        changed_gdf = gpd.GeoDataFrame(
-            attrs[has_geometry].reset_index(),
-            geometry=geometry[has_geometry].to_numpy(),
-            crs="EPSG:4326",
-        )
-    else:
+    if attrs.empty:
         changed_gdf = empty
+    else:
+        changed_gdf = gpd.GeoDataFrame(
+            attrs.reset_index(), geometry=geometry.to_numpy(), crs="EPSG:4326"
+        )
 
     return SiteUpdates(
         changed_gdf=changed_gdf,
         removed_ids=removed_ids,
         failures=failures,
         unfinished_ids=unfinished,
-        withheld_new_ids=withheld_new,
+        withheld_ids=withheld,
     )
 
 
@@ -399,7 +395,7 @@ def upsert_protected_seas_sites(
     # field, so we key off changed_since and always replace the local row.
     # Retired sites (removed_ids) are dropped and not re-appended.
     drop_ids = removed_ids | changed_ids
-    updated = local_gdf[~local_gdf[id_col].astype(str).isin(drop_ids)]
+    updated = local_gdf[~local_gdf[id_col].astype(str).isin(drop_ids)].copy()
 
     if changed is not None:
         updated = pd.concat([updated, changed], ignore_index=True)
@@ -469,16 +465,18 @@ def update_protected_seas_data(
                 )
             }
         )
-    if updates.withheld_new_ids and verbose:
-        logger.info(
+    if updates.withheld_ids:
+        logger.warning(
             {
-                "message": "new sites skipped because Navigator withholds their boundary",
-                "ps_ids": updates.withheld_new_ids,
+                "message": "sites dropped because Navigator withholds their boundary",
+                "ps_ids": updates.withheld_ids,
             }
         )
 
     updated = upsert_protected_seas_sites(
-        current_gdf, updates.changed_gdf, removed_ids=updates.removed_ids
+        current_gdf,
+        updates.changed_gdf,
+        removed_ids=[*updates.removed_ids, *updates.withheld_ids],
     )
 
     new_sync_date = sync_started if updates.complete else last_update_date
