@@ -66,6 +66,15 @@ const LocationDropdown: FCWithMessages<LocationDropdownProps> = ({
     });
   }, [filteredLocations, searchTerm, resolveName]);
 
+  // `dividerIndex` is based on unsearched locations, need to count how many selected
+  // locations survive the search
+  const visibleDividerIndex = useMemo(() => {
+    if (dividerIndex === null) return null;
+
+    const itemsAboveDivider = new Set(filteredLocations.slice(0, dividerIndex + 1));
+    return visibleLocations.filter((item) => itemsAboveDivider.has(item)).length - 1;
+  }, [dividerIndex, filteredLocations, visibleLocations]);
+
   return (
     <Command label={searchPlaceholder} className={cn(className)} shouldFilter={false}>
       <CommandInput
@@ -99,9 +108,7 @@ const LocationDropdown: FCWithMessages<LocationDropdownProps> = ({
                   </span>
                 </div>
               </CommandItem>
-              {dividerIndex !== null && searchTerm.length === 0 && idx === dividerIndex ? (
-                <hr className="w-full" />
-              ) : null}
+              {idx === visibleDividerIndex ? <hr className="w-full" /> : null}
             </div>
           );
         })}
