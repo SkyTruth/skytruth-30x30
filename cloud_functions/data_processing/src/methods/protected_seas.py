@@ -99,9 +99,10 @@ def seed_protected_seas_sites(
     gdf = gpd.GeoDataFrame(
         pd.concat(parts, ignore_index=True), geometry="geometry", crs=parts[0].crs
     )
-    gdf = gdf.rename(columns={"SITE_ID": "ps_id"})
-    columns = [c for c in SITE_ATTRIBUTE_COLUMNS if c in gdf.columns]
-    gdf = _normalize_site_attributes(gdf[[*columns, "geometry"]].copy())
+    gdf = gdf.rename(columns={"SITE_ID": "ps_id"})[
+        ["ps_id", "site_name", "country", "lfp", "geometry"]
+    ]
+    gdf["lfp"] = gdf["lfp"].astype(int)
     gdf["fishing_protection_level"] = gdf["lfp"].map(FISHING_PROTECTION_MAPPING)
 
     gdf["last_updated"] = last_updated
