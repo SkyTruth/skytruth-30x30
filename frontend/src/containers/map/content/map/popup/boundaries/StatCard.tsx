@@ -7,11 +7,12 @@ import { useLocale, useTranslations } from 'next-intl';
 
 import { CustomRegionActions, customRegionEngaged } from '@/components/analytics/heap';
 import { CUSTOM_REGION_CODE } from '@/containers/map/constants';
+import useCustomRegionType from '@/hooks/use-custom-region-type';
 import { cn } from '@/lib/classnames';
 import { formatKM } from '@/lib/utils/formats';
 
 import { useSyncCustomRegion } from '../../sync-settings';
-import { POPUP_BUTTON_CONTENT_BY_SOURCE, CUSTOM_REGION_ELIGABILITY_BY_SOURCE } from '../constants';
+import { POPUP_BUTTON_CONTENT_BY_SOURCE, CUSTOM_REGION_TYPE_BY_SOURCE } from '../constants';
 
 import type { FormattedStat } from './hooks';
 interface StatCardProps {
@@ -34,10 +35,11 @@ const StatCard: FC<StatCardProps> = ({
   } = useRouter();
 
   const [customRegionLocations, setCustomRegionLocations] = useSyncCustomRegion();
+  const { canAddToCustomRegion } = useCustomRegionType();
 
   const code = Array.isArray(locationCode) ? locationCode[0] : locationCode;
-  const isCustomRegionActive =
-    CUSTOM_REGION_CODE === code && CUSTOM_REGION_ELIGABILITY_BY_SOURCE.has(source.id);
+  const customRegionType = CUSTOM_REGION_TYPE_BY_SOURCE[source.id];
+  const isCustomRegionActive = CUSTOM_REGION_CODE === code && !!customRegionType;
 
   const handleAddToCustomRegion = useCallback(
     (code: string) => {
@@ -68,6 +70,10 @@ const StatCard: FC<StatCardProps> = ({
   );
 
   const isLocatonInCustomRegion = customRegionLocations?.has(iso);
+  const showCustomRegionButton =
+    isCustomRegionActive &&
+    !iso.endsWith('*') &&
+    (isLocatonInCustomRegion || canAddToCustomRegion(customRegionType));
 
   return (
     <>
@@ -96,7 +102,7 @@ const StatCard: FC<StatCardProps> = ({
           })}
         </div>
       </div>
-      {isCustomRegionActive && !iso.endsWith('*') ? (
+      {showCustomRegionButton ? (
         <>
           <button
             className="justify-left inline-flex w-full py-1 text-left font-mono text-xs"
