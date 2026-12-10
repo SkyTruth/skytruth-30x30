@@ -10,7 +10,7 @@ import { CustomRegionActions, customRegionEngaged } from '@/components/analytics
 import { Button } from '@/components/ui/button';
 import Icon from '@/components/ui/icon';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { CUSTOM_REGION_CODE } from '@/containers/map/constants';
+import { CUSTOM_REGION_CODE, isExcludedFromCustomRegion } from '@/containers/map/constants';
 import { useSyncCustomRegion } from '@/containers/map/content/map/sync-settings';
 import { popupAtom } from '@/containers/map/store';
 import useCustomRegionType from '@/hooks/use-custom-region-type';
@@ -208,6 +208,7 @@ const LocationSelector: FCWithMessages<LocationSelectorProps> = ({
     );
 
     if (locationsFilter === 'customRegion') {
+      filtered = filtered.filter(({ code }) => !isExcludedFromCustomRegion(code));
       if (!customRegionLocations?.size) return filtered;
 
       // Bit of a hack to add the "clear all" button to the custom regions list.
@@ -218,9 +219,6 @@ const LocationSelector: FCWithMessages<LocationSelectorProps> = ({
       const bottom = [];
       for (const location of filtered) {
         const { code, type } = location;
-
-        // Prevent adding soverigns to custom regions
-        if (code.endsWith('*')) continue;
 
         if (customRegionLocations.has(code)) {
           top.push(location);

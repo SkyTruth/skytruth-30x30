@@ -6,7 +6,7 @@ import { PlusCircle } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { CustomRegionActions, customRegionEngaged } from '@/components/analytics/heap';
-import { CUSTOM_REGION_CODE } from '@/containers/map/constants';
+import { CUSTOM_REGION_CODE, isExcludedFromCustomRegion } from '@/containers/map/constants';
 import useCustomRegionType from '@/hooks/use-custom-region-type';
 import { cn } from '@/lib/classnames';
 import { formatKM } from '@/lib/utils/formats';
@@ -72,7 +72,7 @@ const StatCard: FC<StatCardProps> = ({
   const isLocatonInCustomRegion = customRegionLocations?.has(iso);
   const showCustomRegionButton =
     isCustomRegionActive &&
-    !iso.endsWith('*') &&
+    !isExcludedFromCustomRegion(iso) &&
     (isLocatonInCustomRegion || canAddToCustomRegion(customRegionType));
 
   return (
