@@ -7,6 +7,36 @@ import { MPAA_PROTECTION_LEVEL_STATS_NAMESPACE } from "../../mpaa-protection-lev
 import { PROTECTION_COVERAGE_STAT_NAMESPACE } from "../../protection-coverage-stat/controllers/protection-coverage-stat";
 
 const AGGREGATED_STATS_NAMESPACE = 'api::aggregated-stat.aggregated-stat';
+const LOCATION_NAMESPACE = 'api::location.location';
+
+// Multi-location stats are summed, so the locations can't overlap. Seas overlap EEZs and the
+// high seas, and locations with members overlap those members.
+const COMBINABLE_LOCATION_TYPES = [['country', 'highseas'], ['sea']];
+
+const getCombinedLocationsError = async (codes: string[]): Promise<string | null> => {
+  const locations = await strapi.db.query(LOCATION_NAMESPACE).findMany({
+    where: { code: { $in: codes } },
+    select: ['code', 'type'],
+    populate: { members: { select: ['code'] } },
+  });
+
+  const codesWithMembers = locations
+    .filter(({ members }) => members?.length)
+    .map(({ code }) => code);
+  if (codesWithMembers.length) {
+    return `Locations made up of other locations can't be combined: ${codesWithMembers.join(', ')}`;
+  }
+
+  const types = [...new Set(locations.map(({ type }) => type))];
+  const isCombinable = COMBINABLE_LOCATION_TYPES.some((group) =>
+    types.every((type) => group.includes(type))
+  );
+  if (!isCombinable) {
+    return `Combined locations must be all countries and high seas, or all seas. Got: ${types.join(', ')}`;
+  }
+
+  return null;
+};
 
 export enum Stats {
   ProtectionCoverage = 'protection_coverage',
@@ -57,6 +87,13 @@ export default {
       }
 
       const formattedLocs: string[] = locations.toUpperCase().split(',');
+
+      if (formattedLocs.length > 1) {
+        const combinedLocationsError = await getCombinedLocationsError(formattedLocs);
+        if (combinedLocationsError) {
+          return ctx.badRequest(combinedLocationsError);
+        }
+      }
       const requestedStats: Set<Stats> = new Set(stats.split(','));
       const response = {} as StatsResponse;
 
