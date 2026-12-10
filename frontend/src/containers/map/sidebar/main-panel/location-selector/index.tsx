@@ -75,7 +75,7 @@ const LocationSelector: FCWithMessages<LocationSelectorProps> = ({
   const prevLocation = useRef(currentLocation !== CUSTOM_REGION_CODE ? currentLocation : 'GLOB');
 
   const [customRegionLocations, setCustomRegionLocations] = useSyncCustomRegion();
-  const { canAddToCustomRegion } = useCustomRegionType();
+  const { customRegionType, canAddToCustomRegion } = useCustomRegionType();
 
   const { data: locationsData } = useGetLocations(
     {
@@ -104,9 +104,15 @@ const LocationSelector: FCWithMessages<LocationSelectorProps> = ({
       country: t('search-country'),
       // TECH-3764: Clean up
       regionsHighseas: isIhoActive ? t('search-region-sea') : t('search-region-high-seas'),
-      customRegion: t('search-country'),
+      // TECH-3764: Clean up
+      customRegion:
+        customRegionType === 'sea'
+          ? t('search-sea')
+          : customRegionType === null && isIhoActive
+            ? t('search-country-sea')
+            : t('search-country'),
     }),
-    [t, isIhoActive]
+    [t, isIhoActive, customRegionType]
   );
 
   const handleLocationsFilterChange = (value) => {
