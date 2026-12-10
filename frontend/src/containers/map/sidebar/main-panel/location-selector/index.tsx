@@ -13,6 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { CUSTOM_REGION_CODE } from '@/containers/map/constants';
 import { useSyncCustomRegion } from '@/containers/map/content/map/sync-settings';
 import { popupAtom } from '@/containers/map/store';
+import useCustomRegionType from '@/hooks/use-custom-region-type';
 import { useFeatureFlag } from '@/hooks/use-feature-flag';
 import useLocationName from '@/hooks/use-location-name';
 import { cn } from '@/lib/classnames';
@@ -29,7 +30,7 @@ export const FILTERS = {
   all: ['country', 'highseas', 'region', 'sea', 'worldwide'],
   country: ['country'],
   regionsHighseas: ['region', 'highseas', 'sea'],
-  customRegion: ['country', 'highseas'],
+  customRegion: ['country', 'highseas', 'sea'],
 };
 
 const BUTTON_CLASSES =
@@ -74,6 +75,7 @@ const LocationSelector: FCWithMessages<LocationSelectorProps> = ({
   const prevLocation = useRef(currentLocation !== CUSTOM_REGION_CODE ? currentLocation : 'GLOB');
 
   const [customRegionLocations, setCustomRegionLocations] = useSyncCustomRegion();
+  const { canAddToCustomRegion } = useCustomRegionType();
 
   const { data: locationsData } = useGetLocations(
     {
@@ -209,21 +211,28 @@ const LocationSelector: FCWithMessages<LocationSelectorProps> = ({
       const top = [clearAll];
       const bottom = [];
       for (const location of filtered) {
-        const { code } = location;
+        const { code, type } = location;
 
         // Prevent adding soverigns to custom regions
         if (code.endsWith('*')) continue;
 
         if (customRegionLocations.has(code)) {
           top.push(location);
-        } else {
+        } else if (canAddToCustomRegion(type)) {
           bottom.push(location);
         }
         filtered = [...top, ...bottom];
       }
     }
     return filtered;
-  }, [currentLocation, locationsFilter, reorderedLocations, customRegionLocations, isIhoActive]);
+  }, [
+    currentLocation,
+    locationsFilter,
+    reorderedLocations,
+    customRegionLocations,
+    canAddToCustomRegion,
+    isIhoActive,
+  ]);
 
   const customRegionCTA = isCustomRegionActive
     ? t('close-custom-region')
