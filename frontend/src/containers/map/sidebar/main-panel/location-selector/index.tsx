@@ -10,9 +10,10 @@ import { CustomRegionActions, customRegionEngaged } from '@/components/analytics
 import { Button } from '@/components/ui/button';
 import Icon from '@/components/ui/icon';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { CUSTOM_REGION_CODE } from '@/containers/map/constants';
+import { CUSTOM_REGION_CODE, isExcludedFromCustomRegion } from '@/containers/map/constants';
 import { useSyncCustomRegion } from '@/containers/map/content/map/sync-settings';
 import { popupAtom } from '@/containers/map/store';
+import useCustomRegionType from '@/hooks/use-custom-region-type';
 import { useFeatureFlag } from '@/hooks/use-feature-flag';
 import useLocationName from '@/hooks/use-location-name';
 import { cn } from '@/lib/classnames';
@@ -29,7 +30,7 @@ export const FILTERS = {
   all: ['country', 'highseas', 'region', 'sea', 'worldwide'],
   country: ['country'],
   regionsHighseas: ['region', 'highseas', 'sea'],
-  customRegion: ['country', 'highseas'],
+  customRegion: ['country', 'highseas', 'sea'],
 };
 
 const BUTTON_CLASSES =
@@ -74,6 +75,7 @@ const LocationSelector: FCWithMessages<LocationSelectorProps> = ({
   const prevLocation = useRef(currentLocation !== CUSTOM_REGION_CODE ? currentLocation : 'GLOB');
 
   const [customRegionLocations, setCustomRegionLocations] = useSyncCustomRegion();
+  const { customRegionType, canAddToCustomRegion } = useCustomRegionType();
 
   const { data: locationsData } = useGetLocations(
     {
@@ -102,9 +104,15 @@ const LocationSelector: FCWithMessages<LocationSelectorProps> = ({
       country: t('search-country'),
       // TECH-3764: Clean up
       regionsHighseas: isIhoActive ? t('search-region-sea') : t('search-region-high-seas'),
-      customRegion: t('search-country'),
+      // TECH-3764: Clean up
+      customRegion:
+        customRegionType === 'sea'
+          ? t('search-sea')
+          : customRegionType === null && isIhoActive
+            ? t('search-country-sea')
+            : t('search-country'),
     }),
-    [t, isIhoActive]
+    [t, isIhoActive, customRegionType]
   );
 
   const handleLocationsFilterChange = (value) => {
@@ -200,6 +208,7 @@ const LocationSelector: FCWithMessages<LocationSelectorProps> = ({
     );
 
     if (locationsFilter === 'customRegion') {
+      filtered = filtered.filter(({ code }) => !isExcludedFromCustomRegion(code));
       if (!customRegionLocations?.size) return filtered;
 
       // Bit of a hack to add the "clear all" button to the custom regions list.
@@ -209,21 +218,25 @@ const LocationSelector: FCWithMessages<LocationSelectorProps> = ({
       const top = [clearAll];
       const bottom = [];
       for (const location of filtered) {
-        const { code } = location;
-
-        // Prevent adding soverigns to custom regions
-        if (code.endsWith('*')) continue;
+        const { code, type } = location;
 
         if (customRegionLocations.has(code)) {
           top.push(location);
-        } else {
+        } else if (canAddToCustomRegion(type)) {
           bottom.push(location);
         }
         filtered = [...top, ...bottom];
       }
     }
     return filtered;
-  }, [currentLocation, locationsFilter, reorderedLocations, customRegionLocations, isIhoActive]);
+  }, [
+    currentLocation,
+    locationsFilter,
+    reorderedLocations,
+    customRegionLocations,
+    canAddToCustomRegion,
+    isIhoActive,
+  ]);
 
   const customRegionCTA = isCustomRegionActive
     ? t('close-custom-region')
