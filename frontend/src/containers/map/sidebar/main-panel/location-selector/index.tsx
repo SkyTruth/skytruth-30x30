@@ -13,6 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { CUSTOM_REGION_CODE } from '@/containers/map/constants';
 import { useSyncCustomRegion } from '@/containers/map/content/map/sync-settings';
 import { popupAtom } from '@/containers/map/store';
+import { useFeatureFlag } from '@/hooks/use-feature-flag';
 import useLocationName from '@/hooks/use-location-name';
 import { cn } from '@/lib/classnames';
 import GlobeIcon from '@/styles/icons/globe.svg';
@@ -25,9 +26,9 @@ import LocationDropdown from './location-dropdown';
 import LocationTypeToggle from './type-toggle';
 
 export const FILTERS = {
-  all: ['country', 'highseas', 'region', 'worldwide'],
+  all: ['country', 'highseas', 'region', 'sea', 'worldwide'],
   country: ['country'],
-  regionsHighseas: ['region', 'highseas'],
+  regionsHighseas: ['region', 'highseas', 'sea'],
   customRegion: ['country', 'highseas'],
 };
 
@@ -57,6 +58,8 @@ const LocationSelector: FCWithMessages<LocationSelectorProps> = ({
   const t = useTranslations('containers.map-sidebar-main-panel');
   const locale = useLocale();
   const getLocationName = useLocationName();
+  // TECH-3764: Clean up
+  const isIhoActive = useFeatureFlag('is_iho_active');
 
   const {
     query: { locationCode = 'GLOB' },
@@ -97,10 +100,11 @@ const LocationSelector: FCWithMessages<LocationSelectorProps> = ({
     () => ({
       all: t('search-country-region'),
       country: t('search-country'),
-      regionsHighseas: t('search-region-high-seas'),
+      // TECH-3764: Clean up
+      regionsHighseas: isIhoActive ? t('search-region-sea') : t('search-region-high-seas'),
       customRegion: t('search-country'),
     }),
-    [t]
+    [t, isIhoActive]
   );
 
   const handleLocationsFilterChange = (value) => {
@@ -190,8 +194,9 @@ const LocationSelector: FCWithMessages<LocationSelectorProps> = ({
       setLocationsFilter('all');
     }
 
-    let filtered = reorderedLocations.filter((item) =>
-      FILTERS[locationsFilter].includes(item.type)
+    // TECH-3764: Clean up
+    let filtered = reorderedLocations.filter(
+      (item) => FILTERS[locationsFilter].includes(item.type) && (isIhoActive || item.type !== 'sea')
     );
 
     if (locationsFilter === 'customRegion') {
@@ -218,7 +223,7 @@ const LocationSelector: FCWithMessages<LocationSelectorProps> = ({
       }
     }
     return filtered;
-  }, [currentLocation, locationsFilter, reorderedLocations, customRegionLocations]);
+  }, [currentLocation, locationsFilter, reorderedLocations, customRegionLocations, isIhoActive]);
 
   const customRegionCTA = isCustomRegionActive
     ? t('close-custom-region')

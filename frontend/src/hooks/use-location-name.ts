@@ -52,7 +52,7 @@ function resolveCountry(alpha3: string, locale: string): string {
  *      wrap with the `andTerritories` template.
  *   2. type === 'country' → per-locale override map, then `Intl.DisplayNames`
  *      with the alpha-2 of the code.
- *   3. type ∈ {region, custom_region, worldwide, highseas} → the
+ *   3. type ∈ {region, custom_region, worldwide, highseas, sea} → the
  *      `locations.<type>.<code>` message key.
  *   4. Anything else (inactive, inactive_region, unknown) → the raw code, so
  *      misses are visible.
@@ -80,7 +80,8 @@ export default function useLocationName() {
         type === 'region' ||
         type === 'custom_region' ||
         type === 'worldwide' ||
-        type === 'highseas'
+        type === 'highseas' ||
+        type === 'sea'
       ) {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         return t(`${type}.${code}` as any);
