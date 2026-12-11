@@ -13,6 +13,7 @@ import HeaderItem from '@/containers/map/content/details/table/header-item';
 import { cellFormatter } from '@/containers/map/content/details/table/helpers';
 import SortingButton from '@/containers/map/content/details/table/sorting-button';
 import TooltipButton from '@/containers/map/content/details/table/tooltip-button';
+import { getTableLocationType } from '@/containers/map/content/details/utils';
 import {
   useMapSearchParams,
   useSyncCustomRegion,
@@ -371,19 +372,20 @@ export const useData = (
   } = useGetLocations<string>(
     {
       locale,
-      // @ts-ignore
-      fields: ['type'],
+      // @ts-expect-error
+      fields: ['code', 'type'],
       filters: {
         code: locationCode,
+      },
+      populate: {
+        members: {
+          fields: ['code'],
+        },
       },
     },
     {
       query: {
-        // Type used to choose the table filter:
-        // Country groups (like ARG* for Argentina and Territories) are stored as
-        // 'country' but filtered like regions (one row per member location)
-        select: ({ data }) =>
-          data[0]?.type === 'country' && locationCode.endsWith('*') ? 'region' : data[0]?.type,
+        select: ({ data }) => getTableLocationType(data[0]),
       },
     }
   );
