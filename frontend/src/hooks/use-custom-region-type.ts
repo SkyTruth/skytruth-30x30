@@ -21,8 +21,7 @@ export default function useCustomRegionType() {
   const { data: firstLocationType, isInitialLoading } = useGetLocations<Location['type']>(
     {
       locale,
-      // @ts-ignore
-      fields: ['type'],
+      fields: 'type',
       filters: { code: firstCode },
     },
     { query: { enabled: !!firstCode, select: ({ data }) => data[0]?.type } }
