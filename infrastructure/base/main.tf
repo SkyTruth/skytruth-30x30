@@ -58,7 +58,7 @@ module "staging" {
     hour         = 15
     update_track = "canary"
   }
-  use_hello_world_image                              = false
+  use_hello_world_image = false
 }
 
 module "production" {
@@ -108,7 +108,7 @@ module "production" {
     hour         = 8
     update_track = "stable"
   }
-  use_hello_world_image                              = false
+  use_hello_world_image = false
 }
 
 module "github_values" {
