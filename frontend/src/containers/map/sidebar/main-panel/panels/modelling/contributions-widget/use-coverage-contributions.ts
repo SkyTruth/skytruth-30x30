@@ -12,7 +12,8 @@ import { useGetLocations } from '@/types/generated/location';
 import { useGetProtectionCoverageStats } from '@/types/generated/protection-coverage-stat';
 import { Location, ProtectionCoverageStat } from '@/types/generated/strapi.schemas';
 
-const HIGH_SEAS_TYPE = 'highseas';
+// Areas Beyond National Jurisdiction (ABNJ, the high seas) and seas sit with regions
+const REGIONAL_TYPES = new Set(['highseas', 'sea']);
 
 export type SectionStats = {
   code: string;
@@ -147,10 +148,9 @@ const useCoverageContributions = () => {
       .filter((code) => (isIhoActive || !seaCodes.has(code)) && coverageByCode.has(code))
       .map((code) => toSectionStats(code));
 
-    // Regions and Seas includes Areas Beyond National Jurisdiction (ABNJ, the high seas)
-    const isHighSeas = ({ location }: SectionStats) => location?.type === HIGH_SEAS_TYPE;
-    const countries = locations.filter((stats) => !isHighSeas(stats));
-    const regionsAndSeas = locations.filter(isHighSeas);
+    const isRegional = ({ location }: SectionStats) => REGIONAL_TYPES.has(location?.type);
+    const countries = locations.filter((stats) => !isRegional(stats));
+    const regionsAndSeas = locations.filter(isRegional);
 
     const global =
       locations.length > 0 && coverageByCode.has(GLOBAL_CODE) ? toSectionStats(GLOBAL_CODE) : null;
