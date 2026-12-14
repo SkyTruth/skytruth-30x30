@@ -14,6 +14,7 @@ import {
 } from '@/containers/map/content/map/sync-settings';
 import { sharedMarineAreaCountriesAtom } from '@/containers/map/store';
 import { useSyncMapContentSettings } from '@/containers/map/sync-settings';
+import useCustomRegionType from '@/hooks/use-custom-region-type';
 import useLocationName from '@/hooks/use-location-name';
 import useMapDefaultLayers from '@/hooks/use-map-default-layers';
 import useMapLocationLayers from '@/hooks/use-map-location-layers';
@@ -49,6 +50,7 @@ const SidebarDetails: FCWithMessages = () => {
   } = useRouter();
 
   const [customRegionLocations] = useSyncCustomRegion();
+  const { customRegionType } = useCustomRegionType();
   const searchParams = useMapSearchParams();
   const [{ tab }, setSettings] = useSyncMapContentSettings();
 
@@ -205,7 +207,7 @@ const SidebarDetails: FCWithMessages = () => {
           bgColorClassName="bg-orange"
           countries={memberCountries}
           isCustomRegion={isCustomRegion}
-          isSeas={titleCountry?.type === 'sea'}
+          isSeas={isCustomRegion ? customRegionType === 'sea' : titleCountry?.type === 'sea'}
         />
         <TabsList className="relative top-px mt-5 w-full flex-shrink-0">
           <TabsTrigger value="summary">{t('summary')}</TabsTrigger>

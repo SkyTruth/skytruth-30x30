@@ -19,3 +19,6 @@ export const LOCATION_TYPES_FILTER_OPTIONS = [
 ];
 
 export const CUSTOM_REGION_CODE = 'CREG';
+
+// Remove composite locations so as not to double count areas
+export const isExcludedFromCustomRegion = (code: string) => code.endsWith('*') || code === 'MEDI';

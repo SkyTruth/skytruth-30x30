@@ -55,4 +55,8 @@ export const POPUP_BUTTON_CONTENT_BY_SOURCE = {
   'terrestrial-regions': 'open-region-insights',
 };
 
-export const CUSTOM_REGION_ELIGABILITY_BY_SOURCE = new Set(['countries', EEZ_SOURCE]);
+export const CUSTOM_REGION_TYPE_BY_SOURCE = {
+  countries: 'country',
+  [EEZ_SOURCE]: 'country',
+  [IHO_SOURCE]: 'sea',
+};

@@ -66,6 +66,15 @@ const LocationDropdown: FCWithMessages<LocationDropdownProps> = ({
     });
   }, [filteredLocations, searchTerm, resolveName]);
 
+  // `dividerIndex` is based on unsearched locations, need to count how many selected
+  // locations survive the search
+  const visibleDividerIndex = useMemo(() => {
+    if (dividerIndex === null) return null;
+
+    const itemsAboveDivider = new Set(filteredLocations.slice(0, dividerIndex + 1));
+    return visibleLocations.filter((item) => itemsAboveDivider.has(item)).length - 1;
+  }, [dividerIndex, filteredLocations, visibleLocations]);
+
   return (
     <Command label={searchPlaceholder} className={cn(className)} shouldFilter={false}>
       <CommandInput
@@ -79,7 +88,7 @@ const LocationDropdown: FCWithMessages<LocationDropdownProps> = ({
           const { code, type } = item;
           const locationName = resolveName(item);
 
-          const locationType = LocationType[type] || LocationType.country;
+          const locationType = LocationType[type];
           const Selected = isCustomRegionTab ? XCircle : Check;
 
           if (!locationName) return null;
@@ -95,13 +104,11 @@ const LocationDropdown: FCWithMessages<LocationDropdownProps> = ({
                     {locationName}
                   </div>
                   <span className="flex flex-shrink-0 items-center font-mono text-xs capitalize text-gray-300">
-                    {t(locationType)}
+                    {locationType ? t(locationType) : null}
                   </span>
                 </div>
               </CommandItem>
-              {dividerIndex !== null && searchTerm.length === 0 && idx === dividerIndex ? (
-                <hr className="w-full" />
-              ) : null}
+              {idx === visibleDividerIndex ? <hr className="w-full" /> : null}
             </div>
           );
         })}
