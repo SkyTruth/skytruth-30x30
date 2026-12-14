@@ -7,6 +7,7 @@ import { Accordion } from '@/components/ui/accordion';
 import Widget from '@/components/widget';
 import { drawStateAtom, modellingAtom } from '@/containers/map/store';
 import { useSyncMapContentSettings } from '@/containers/map/sync-settings';
+import { useFeatureFlag } from '@/hooks/use-feature-flag';
 import useLocationName from '@/hooks/use-location-name';
 import { FCWithMessages } from '@/types';
 
@@ -21,6 +22,8 @@ const ContributionsWidget: FCWithMessages = () => {
   const t = useTranslations('containers.map-sidebar-main-panel');
   const tUploads = useTranslations('services.uploads');
   const getLocationName = useLocationName();
+  // TECH-3764: Clean up
+  const isIhoActive = useFeatureFlag('is_iho_active');
 
   const [{ tab }] = useSyncMapContentSettings();
 
@@ -94,7 +97,9 @@ const ContributionsWidget: FCWithMessages = () => {
           </ContributionSection>
         )}
         {regionsAndSeas.length > 0 && (
-          <ContributionSection title={t('regions-and-seas-section')}>
+          <ContributionSection
+            title={isIhoActive ? t('regions-and-seas') : t('regions-and-high-seas')}
+          >
             {regionsAndSeas.map((stats) => (
               <ContributionLocation
                 key={stats.code}
