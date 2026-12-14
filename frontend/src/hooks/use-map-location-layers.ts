@@ -9,11 +9,12 @@ import { Location } from '@/types/generated/strapi.schemas';
 const BOUNDARY_LAYER_SLUGS: Record<string, Record<'terrestrial' | 'marine', string[]>> = {
   region: { terrestrial: ['trr'], marine: ['mrr'] },
   country: { terrestrial: ['cnt'], marine: ['eez'] },
+  sea: { terrestrial: [], marine: ['iho'] },
 };
 
 /**
- * When the user navigates to a country or region, turns on the boundary layers for that
- * location type and moves them to the top of the map
+ * When the user navigates to a country, region or body of water, turns on the boundary layers
+ * for that location type and moves them to the top of the map
  */
 export default function useMapLocationLayers(location: Pick<Location, 'code' | 'type'>) {
   const {

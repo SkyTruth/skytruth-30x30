@@ -49,10 +49,14 @@ export const POPUP_ICON_BY_SOURCE = {
 
 export const POPUP_BUTTON_CONTENT_BY_SOURCE = {
   [EEZ_SOURCE]: 'open-country-insights',
-  [IHO_SOURCE]: 'open-region-insights',
+  [IHO_SOURCE]: 'open-body-of-water-insights',
   'marine-regions-source': 'open-region-insights',
   countries: 'open-country-insights',
   'terrestrial-regions': 'open-region-insights',
 };
 
-export const CUSTOM_REGION_ELIGABILITY_BY_SOURCE = new Set(['countries', EEZ_SOURCE]);
+export const CUSTOM_REGION_TYPE_BY_SOURCE = {
+  countries: 'country',
+  [EEZ_SOURCE]: 'country',
+  [IHO_SOURCE]: 'sea',
+};
