@@ -1,0 +1,17 @@
+#  Cache and temporary files
+.ruff_cache
+*.pyc
+.DS_Store
+.pytest_cache
+*.ipynb
+.ipynb_checkpoints/
+
+# environment variables
+.env
+!.env.default
+x30-399415-4269c33acb8a.json
+gcs-key.json
+.venv/
+
+# Scratch directory for local tests and snippets being workshopped
+local_scratch/
