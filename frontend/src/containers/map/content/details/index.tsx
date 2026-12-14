@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import Icon from '@/components/ui/icon';
 import GlobalRegionalTable from '@/containers/map/content/details/tables/global-regional';
 import NationalHighSeasTable from '@/containers/map/content/details/tables/national-highseas';
+import { getTableLocationType } from '@/containers/map/content/details/utils';
 import { useSyncMapContentSettings } from '@/containers/map/sync-settings';
 import useLocationName from '@/hooks/use-location-name';
 import CloseIcon from '@/styles/icons/close.svg';
@@ -30,6 +31,11 @@ const MapDetails: FCWithMessages = () => {
       filters: {
         code: locationCode,
       },
+      populate: {
+        members: {
+          fields: ['code'],
+        },
+      },
     },
     {
       query: {
@@ -38,6 +44,11 @@ const MapDetails: FCWithMessages = () => {
             locale,
             filters: {
               code: locationCode,
+            },
+            populate: {
+              members: {
+                fields: ['code'],
+              },
             },
           },
           {
@@ -112,13 +123,7 @@ const MapDetails: FCWithMessages = () => {
   );
 
   const table = useMemo(() => {
-    // Type used to choose the table display format:
-    // Country groups (like ARG* for Argentina and Territories) are stored as
-    // 'country' but displayed like regions (one row per member location)
-    const type =
-      locationsQuery.data?.type === 'country' && locationsQuery.data?.code?.endsWith('*')
-        ? 'region'
-        : locationsQuery.data?.type;
+    const type = getTableLocationType(locationsQuery.data);
 
     let selectedTable = tablesSettings.worldwideRegion;
 
