@@ -1,0 +1,16 @@
+services:
+  data-processing-cloud-functions:
+    container_name: data_processing_cloud_functions
+    build:
+      context: .
+    volumes:
+      - ./:/app
+      - ~/.config/gcloud:/root/.config/gcloud:ro
+    ports:
+      - 3001:8080
+    env_file: .env
+    environment:
+      - GOOGLE_APPLICATION_CREDENTIALS=/root/.config/gcloud/application_default_credentials.json
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: always

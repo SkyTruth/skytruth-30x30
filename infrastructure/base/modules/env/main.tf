@@ -503,8 +503,9 @@ resource "google_cloud_run_v2_job_iam_member" "tasks_invoker_can_run_method_jobs
   member   = "serviceAccount:${google_service_account.cloudtasks_invoker.email}"
 }
 
-# TEMPORARY: keeps main's Cloud Function and single job running alongside the
-# per-method jobs while this branch is tested in staging. Revert before the PR.
+# TODO: Delete through END TODO in TECH-3780, which removes the old Cloud Function
+# infrastructure once the workflow is complete. Keeps the Cloud Function and single
+# job running alongside the per-method jobs until then.
 module "data_pipes_cloud_function" {
   source                           = "../cloudfunction"
   region                           = var.gcp_region
@@ -590,7 +591,7 @@ resource "google_cloud_run_v2_job_iam_member" "data_function_can_run_job" {
   role     = "roles/run.developer"
   member   = "serviceAccount:${module.data_pipes_cloud_function.runtime_service_account_email}"
 }
-# END TEMPORARY
+# END TODO
 
 
 resource "google_storage_bucket_iam_member" "job_writer" {
@@ -640,7 +641,7 @@ module "monthly_job_queue" {
   queue_name = "${var.project_name}-monthly-data-pipes-jobs"
   location   = var.gcp_region
 
-  target_url                    = module.data_pipes_cloud_function.function_uri # TEMPORARY
+  target_url                    = module.data_pipes_cloud_function.function_uri # TODO: Remove in TECH-3780
   invoker_service_account_email = google_service_account.cloudtasks_invoker.email
 
   max_concurrent_dispatches = 1
@@ -669,7 +670,7 @@ module "data_pipes_scheduler" {
   source                  = "../cloud_scheduler"
   name                    = "${var.project_name}-trigger-data-pipes-method"
   schedule                = "0 8 1 * *"
-  # TEMPORARY: still triggers main's Cloud Function. Revert before the PR.
+  # TODO: Point at the workflow in TECH-3780. Still triggers the Cloud Function until then.
   target_url              = module.data_pipes_cloud_function.function_uri
   invoker_service_account = google_service_account.scheduler_invoker.email
   headers = {
