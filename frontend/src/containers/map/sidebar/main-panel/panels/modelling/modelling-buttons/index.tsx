@@ -187,14 +187,14 @@ const ModellingButtons: FCWithMessages<ModellingButtonsProps> = ({ className }) 
               } else {
                 setCustomAreaError(t('invalid-geometry-for-stats'));
               }
-            } else if (!modellingState.active) {
+            } else {
               setModellingCustomLayerId(layer.id);
             }
           } else {
             if (!modellingState.active) {
               setModelling({ active: false, status: 'idle', data: null, errorMessage: undefined });
-              setCustomAreaError(geometryError ? getUploadErrorMessage(geometryError) : null);
             }
+            setCustomAreaError(geometryError ? getUploadErrorMessage(geometryError) : null);
           }
         } catch (error) {
           if (!modellingState.active) {

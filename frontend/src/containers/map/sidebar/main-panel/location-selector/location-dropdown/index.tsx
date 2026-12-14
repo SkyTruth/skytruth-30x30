@@ -29,6 +29,7 @@ enum LocationType {
   country = 'country',
   region = 'region',
   highseas = 'highseas',
+  sea = 'sea',
   worldwide = 'worldwide',
 }
 

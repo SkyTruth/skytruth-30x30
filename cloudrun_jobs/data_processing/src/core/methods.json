@@ -63,5 +63,6 @@
   "update_mpatlas_tileset": {},
   "update_climate_resilient_coral_tileset": {},
   "update_mangroves_tileset": {},
-  "update_seagrasses_tileset": {}
+  "update_seagrasses_tileset": {},
+  "update_iho_seas_tileset": {}
 }

@@ -16,6 +16,7 @@ import { sharedMarineAreaCountriesAtom } from '@/containers/map/store';
 import { useSyncMapContentSettings } from '@/containers/map/sync-settings';
 import useLocationName from '@/hooks/use-location-name';
 import useMapDefaultLayers from '@/hooks/use-map-default-layers';
+import useMapLocationLayers from '@/hooks/use-map-location-layers';
 import useScrollPosition from '@/hooks/use-scroll-position';
 import useMapLocationBounds from '@/hooks/useMapLocationBounds';
 import { cn } from '@/lib/classnames';
@@ -167,6 +168,9 @@ const SidebarDetails: FCWithMessages = () => {
   // Update the map's position based on the location
   useMapLocationBounds();
 
+  // Show the location's boundaries on top of the map
+  useMapLocationLayers(titleCountry);
+
   return (
     <Tabs value={tab} onValueChange={handleTabChange} className="flex h-full w-full flex-col">
       <div className="flex flex-shrink-0 flex-col gap-x-5 gap-y-2 border-b border-black bg-orange px-4 pt-4 md:px-8 md:pt-6">
@@ -201,6 +205,7 @@ const SidebarDetails: FCWithMessages = () => {
           bgColorClassName="bg-orange"
           countries={memberCountries}
           isCustomRegion={isCustomRegion}
+          isSeas={titleCountry?.type === 'sea'}
         />
         <TabsList className="relative top-px mt-5 w-full flex-shrink-0">
           <TabsTrigger value="summary">{t('summary')}</TabsTrigger>

@@ -75,7 +75,7 @@ const useCoverageContributions = () => {
           ],
         },
       },
-      'pagination[limit]': locationCodes.length + 1,
+      'pagination[pageSize]': locationCodes.length + 1,
       // @ts-ignore
       fields: ['protected_area', 'total_area'],
     },

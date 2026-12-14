@@ -4,7 +4,7 @@ from typing import Any
 import geopandas as gpd
 import pandas as pd
 
-from src.core.commons import add_tolerance_suffix, read_mpatlas_from_gcs
+from src.core.commons import add_tolerance_suffix, load_iho_regions, read_mpatlas_from_gcs
 from src.core.map_params import (
     COUNTRIES_TILESET_FILE,
     COUNTRIES_TILESET_ID,
@@ -12,6 +12,10 @@ from src.core.map_params import (
     EEZ_TILESET_FILE,
     EEZ_TILESET_ID,
     EEZ_TILESET_NAME,
+    IHO_SEAS_TILESET_ARCHIVE_FILE,
+    IHO_SEAS_TILESET_FILE,
+    IHO_SEAS_TILESET_ID,
+    IHO_SEAS_TILESET_NAME,
     MARINE_REGIONS_TILESET_FILE,
     MARINE_REGIONS_TILESET_ID,
     MARINE_REGIONS_TILESET_NAME,
@@ -453,6 +457,48 @@ def protected_area_process(gdf: gpd.GeoDataFrame, ctx: dict[str, Any]):
     gdf.drop(columns=list(set(gdf.columns) - set(properties)), inplace=True)
 
     return gdf
+
+
+def create_and_update_iho_seas_tileset(
+    output_bucket: str = PMTILES_BUCKET,
+    output_blob: str = IHO_SEAS_TILESET_FILE,
+    archive_bucket: str = BUCKET,
+    archive_blob: str = IHO_SEAS_TILESET_ARCHIVE_FILE,
+    layer_name: str = IHO_SEAS_TILESET_ID,
+    display_name: str = IHO_SEAS_TILESET_NAME,
+    verbose: bool = False,
+    *,
+    keep_temp: bool = False,
+):
+    if verbose:
+        logger.info({"message": f"Creating and updating {display_name} tileset..."})
+
+    config = VectorPMTilesetConfig(
+        # read_iho_seas loads from the shared-datasets catalog, not a bucket file
+        source_bucket="",
+        source_file="iho-world-seas",
+        output_bucket=output_bucket,
+        output_blob=output_blob,
+        archive_bucket=archive_bucket,
+        archive_blob=archive_blob,
+        layer_name=layer_name,
+        display_name=display_name,
+        verbose=verbose,
+        keep_temp=keep_temp,
+        # Tippecanoe sorts features geographically unless told to keep read_iho_seas's order
+        tippecanoe_options=["--preserve-input-order"],
+    )
+
+    return run_vector_pmtiles_pipeline(config, read_source=read_iho_seas)
+
+
+def read_iho_seas(_bucket: str, _source_file: str) -> gpd.GeoDataFrame:
+    """IHO sea areas keyed by `location`: the MRGID, or MEDI for the stitched
+    Mediterranean Region, which overlaps its member seas."""
+    seas = load_iho_regions()[["location", "geometry"]]
+    # Tiles draw in input order, so MEDI goes first to keep member seas on top for clicks
+    is_medi = seas["location"] == "MEDI"
+    return pd.concat([seas[is_medi], seas[~is_medi]])
 
 
 def create_and_update_marine_habitat_tileset(
