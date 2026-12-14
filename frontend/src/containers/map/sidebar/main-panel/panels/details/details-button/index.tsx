@@ -48,6 +48,7 @@ const DetailsButton: FCWithMessages<DetailsButtonProps> = ({
             locationType === 'highseas' ||
             locationType === 'custom_region') &&
           t('show-region-insights-table')}
+        {tab === 'summary' && locationType === 'sea' && t('show-body-of-water-insights-table')}
         {tab === 'summary' && locationType === 'country' && t('show-country-insights-table')}
         {tab === 'terrestrial' && t('show-terrestrial-insights-table')}
         {tab === 'marine' && t('show-marine-insights-table')}

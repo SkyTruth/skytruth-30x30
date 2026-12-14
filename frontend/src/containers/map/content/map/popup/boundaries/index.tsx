@@ -35,7 +35,7 @@ const BoundariesPopup: FCWithMessages<{ layerSlug: string }> = ({ layerSlug }) =
 
   const [rendered, setRendered] = useState(false);
 
-  const geometryDataRef = useRef<Feature['properties'] | undefined>();
+  const clickedPropertiesRef = useRef<Feature['properties'][]>([]);
   const { default: map } = useMap();
 
   const searchParams = useMapSearchParams();
@@ -85,7 +85,9 @@ const BoundariesPopup: FCWithMessages<{ layerSlug: string }> = ({ layerSlug }) =
     environment = data?.environment;
   }
 
-  const geometryData = useMemo(() => {
+  // Every feature of this source under the click, so overlapping areas (a sea and the
+  // Mediterranean Region) each get a stat card.
+  const clickedProperties = useMemo(() => {
     if (source?.type === 'vector' && rendered && popup && map) {
       const point = map.project(popup.lngLat);
 
@@ -96,33 +98,28 @@ const BoundariesPopup: FCWithMessages<{ layerSlug: string }> = ({ layerSlug }) =
         point.y < 0 ||
         point.y > map.getCanvas().height
       ) {
-        return geometryDataRef.current;
+        return clickedPropertiesRef.current;
       }
-      const query = map.queryRenderedFeatures(point, {
-        layers: layersInteractiveIds,
-      });
 
-      const d = query.find((d) => {
-        return d.source === source.id;
-      })?.properties;
-
-      geometryDataRef.current = d;
-
-      if (d) {
-        return geometryDataRef.current;
-      }
+      clickedPropertiesRef.current = map
+        .queryRenderedFeatures(point, { layers: layersInteractiveIds })
+        .filter((feature) => feature.source === source.id)
+        .map((feature) => feature.properties);
     }
 
-    return geometryDataRef.current;
+    return clickedPropertiesRef.current;
   }, [popup, source, layersInteractiveIds, map, rendered]);
 
-  const locationCodes = useMemo(() => {
-    const locKeys = BOUNDARY_POPUP_PROPERTIES_BY_SOURCE[source?.['id']]?.ids ?? [];
-    const codes = [];
-    locKeys.forEach((key: string) => geometryData?.[key] && codes.push(geometryData[key]));
+  const geometryData = clickedProperties[0];
 
-    return codes;
-  }, [geometryData, source]);
+  const locationCodes = useMemo(() => {
+    const locKeys: string[] = BOUNDARY_POPUP_PROPERTIES_BY_SOURCE[source?.['id']]?.ids ?? [];
+    const codes = clickedProperties.flatMap((properties) =>
+      locKeys.map((key) => properties?.[key]).filter(Boolean)
+    );
+
+    return [...new Set<string>(codes)];
+  }, [clickedProperties, source]);
 
   const localizedLocationName = useMemo(() => {
     const sourceId = source?.['id'];

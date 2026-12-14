@@ -10,9 +10,11 @@ import { CustomRegionActions, customRegionEngaged } from '@/components/analytics
 import { Button } from '@/components/ui/button';
 import Icon from '@/components/ui/icon';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { CUSTOM_REGION_CODE } from '@/containers/map/constants';
+import { CUSTOM_REGION_CODE, isExcludedFromCustomRegion } from '@/containers/map/constants';
 import { useSyncCustomRegion } from '@/containers/map/content/map/sync-settings';
 import { popupAtom } from '@/containers/map/store';
+import useCustomRegionType from '@/hooks/use-custom-region-type';
+import { useFeatureFlag } from '@/hooks/use-feature-flag';
 import useLocationName from '@/hooks/use-location-name';
 import { cn } from '@/lib/classnames';
 import GlobeIcon from '@/styles/icons/globe.svg';
@@ -25,10 +27,10 @@ import LocationDropdown from './location-dropdown';
 import LocationTypeToggle from './type-toggle';
 
 export const FILTERS = {
-  all: ['country', 'highseas', 'region', 'worldwide'],
+  all: ['country', 'highseas', 'region', 'sea', 'worldwide'],
   country: ['country'],
-  regionsHighseas: ['region', 'highseas'],
-  customRegion: ['country', 'highseas'],
+  regionsHighseas: ['region', 'highseas', 'sea'],
+  customRegion: ['country', 'highseas', 'sea'],
 };
 
 const BUTTON_CLASSES =
@@ -57,6 +59,8 @@ const LocationSelector: FCWithMessages<LocationSelectorProps> = ({
   const t = useTranslations('containers.map-sidebar-main-panel');
   const locale = useLocale();
   const getLocationName = useLocationName();
+  // TECH-3764: Clean up
+  const isIhoActive = useFeatureFlag('is_iho_active');
 
   const {
     query: { locationCode = 'GLOB' },
@@ -71,6 +75,7 @@ const LocationSelector: FCWithMessages<LocationSelectorProps> = ({
   const prevLocation = useRef(currentLocation !== CUSTOM_REGION_CODE ? currentLocation : 'GLOB');
 
   const [customRegionLocations, setCustomRegionLocations] = useSyncCustomRegion();
+  const { customRegionType, canAddToCustomRegion } = useCustomRegionType();
 
   const { data: locationsData } = useGetLocations(
     {
@@ -97,10 +102,17 @@ const LocationSelector: FCWithMessages<LocationSelectorProps> = ({
     () => ({
       all: t('search-country-region'),
       country: t('search-country'),
-      regionsHighseas: t('search-region-high-seas'),
-      customRegion: t('search-country'),
+      // TECH-3764: Clean up
+      regionsHighseas: isIhoActive ? t('search-region-sea') : t('search-region-high-seas'),
+      // TECH-3764: Clean up
+      customRegion:
+        customRegionType === 'sea'
+          ? t('search-sea')
+          : customRegionType === null && isIhoActive
+            ? t('search-country-sea')
+            : t('search-country'),
     }),
-    [t]
+    [t, isIhoActive, customRegionType]
   );
 
   const handleLocationsFilterChange = (value) => {
@@ -190,11 +202,13 @@ const LocationSelector: FCWithMessages<LocationSelectorProps> = ({
       setLocationsFilter('all');
     }
 
-    let filtered = reorderedLocations.filter((item) =>
-      FILTERS[locationsFilter].includes(item.type)
+    // TECH-3764: Clean up
+    let filtered = reorderedLocations.filter(
+      (item) => FILTERS[locationsFilter].includes(item.type) && (isIhoActive || item.type !== 'sea')
     );
 
     if (locationsFilter === 'customRegion') {
+      filtered = filtered.filter(({ code }) => !isExcludedFromCustomRegion(code));
       if (!customRegionLocations?.size) return filtered;
 
       // Bit of a hack to add the "clear all" button to the custom regions list.
@@ -204,21 +218,25 @@ const LocationSelector: FCWithMessages<LocationSelectorProps> = ({
       const top = [clearAll];
       const bottom = [];
       for (const location of filtered) {
-        const { code } = location;
-
-        // Prevent adding soverigns to custom regions
-        if (code.endsWith('*')) continue;
+        const { code, type } = location;
 
         if (customRegionLocations.has(code)) {
           top.push(location);
-        } else {
+        } else if (canAddToCustomRegion(type)) {
           bottom.push(location);
         }
         filtered = [...top, ...bottom];
       }
     }
     return filtered;
-  }, [currentLocation, locationsFilter, reorderedLocations, customRegionLocations]);
+  }, [
+    currentLocation,
+    locationsFilter,
+    reorderedLocations,
+    customRegionLocations,
+    canAddToCustomRegion,
+    isIhoActive,
+  ]);
 
   const customRegionCTA = isCustomRegionActive
     ? t('close-custom-region')
