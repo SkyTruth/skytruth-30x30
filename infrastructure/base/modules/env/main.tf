@@ -685,6 +685,16 @@ module "data_pipes_scheduler" {
   })
 }
 
+module "data_pipes_workflow" {
+  source             = "../workflows"
+  project_id         = var.gcp_project_id
+  region             = var.gcp_region
+  name               = "${var.project_name}-data-pipeline"
+  description        = "Runs the data pipeline's Cloud Run Jobs in order"
+  service_account_id = "${var.project_name}-data-workflow-sa"
+  source_contents    = file("${path.root}/../../cloudrun_jobs/data_processing/workflow.yaml")
+}
+
 module "artifact_registry" {
   source        = "../artifact_registry"
   project_id    = var.gcp_project_id

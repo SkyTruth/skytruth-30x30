@@ -1,0 +1,8 @@
+main:
+  steps:
+    - log_start:
+        call: sys.log
+        args:
+          text: "Data pipeline workflow placeholder"
+    - done:
+        return: "ok"
