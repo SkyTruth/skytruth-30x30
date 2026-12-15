@@ -102,9 +102,7 @@ def handle_sigterm(signum, frame):
     webhook_url = os.environ.get("SLACK_ALERTS_WEBHOOK", "")
     env = os.environ.get("ENVIRONMENT", "")
     job = os.environ.get("CLOUD_RUN_JOB", "unknown job")
-    send_slack_alert(
-        webhook_url, f"TIMEOUT ERROR - {job} received SIGTERM signal on {env.upper()}"
-    )
+    send_slack_alert(webhook_url, f"TIMEOUT ERROR - {job} received SIGTERM signal on {env.upper()}")
 
     # Free up memory
     release_memory()
