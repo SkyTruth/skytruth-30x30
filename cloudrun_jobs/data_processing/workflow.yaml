@@ -4,6 +4,7 @@ main:
     - init:
         assign:
           - environment: staging
+          - dry_run: false
           - project: ${sys.get_env("GOOGLE_CLOUD_PROJECT_ID")}
           - location: ${sys.get_env("GOOGLE_CLOUD_LOCATION")}
           # This workflow is <project_name>-data-pipeline and each job is <project_name>-data-<method>.
@@ -19,6 +20,13 @@ main:
               - set_environment:
                   assign:
                     - environment: ${args.environment}
+    - read_dry_run:
+        switch:
+          - condition: ${args != null and "dry_run" in args}
+            steps:
+              - set_dry_run:
+                  assign:
+                    - dry_run: ${args.dry_run}
     - pipeline:
         parallel:
           exception_policy: continueAll
@@ -31,6 +39,7 @@ main:
                         call: run_job
                         args:
                           job_path: ${job_path}
+                          dry_run: ${dry_run}
                           method: download_mpatlas
                           max_retries: 3
                           delay_seconds: 86400
@@ -51,6 +60,7 @@ main:
                       call: run_job
                       args:
                         job_path: ${job_path}
+                        dry_run: ${dry_run}
                         method: download_protected_planet_pas
                         max_retries: 7
                         delay_seconds: 86400
@@ -76,6 +86,7 @@ main:
                                     call: run_job
                                     args:
                                       job_path: ${job_path}
+                                      dry_run: ${dry_run}
                                       method: generate_iho_pa_intersections
                                       max_retries: 1
                                       delay_seconds: 60
@@ -89,6 +100,7 @@ main:
                                                   call: run_job
                                                   args:
                                                     job_path: ${job_path}
+                                                    dry_run: ${dry_run}
                                                     method: generate_location_minus_mpa
                                                     max_retries: 1
                                                     delay_seconds: 60
@@ -96,6 +108,7 @@ main:
                                                   call: run_job
                                                   args:
                                                     job_path: ${job_path}
+                                                    dry_run: ${dry_run}
                                                     method: update_location_minus_mpa
                                                     max_retries: 1
                                                     delay_seconds: 60
@@ -105,6 +118,7 @@ main:
                                                   call: run_job
                                                   args:
                                                     job_path: ${job_path}
+                                                    dry_run: ${dry_run}
                                                     method: generate_location_minus_fhp_mpa
                                                     max_retries: 1
                                                     delay_seconds: 60
@@ -112,6 +126,7 @@ main:
                                                   call: run_job
                                                   args:
                                                     job_path: ${job_path}
+                                                    dry_run: ${dry_run}
                                                     method: update_location_minus_fhp_mpa
                                                     max_retries: 1
                                                     delay_seconds: 60
@@ -121,6 +136,7 @@ main:
                                                   call: run_job
                                                   args:
                                                     job_path: ${job_path}
+                                                    dry_run: ${dry_run}
                                                     method: download_protected_planet
                                                     max_retries: 1
                                                     delay_seconds: 60
@@ -128,6 +144,7 @@ main:
                                                   call: run_job
                                                   args:
                                                     job_path: ${job_path}
+                                                    dry_run: ${dry_run}
                                                     method: generate_protection_coverage_stats_table
                                                     max_retries: 1
                                                     delay_seconds: 60
@@ -135,6 +152,7 @@ main:
                                                   call: run_job
                                                   args:
                                                     job_path: ${job_path}
+                                                    dry_run: ${dry_run}
                                                     method: update_protection_coverage_stats
                                                     max_retries: 1
                                                     delay_seconds: 60
@@ -144,6 +162,7 @@ main:
                                                   call: run_job
                                                   args:
                                                     job_path: ${job_path}
+                                                    dry_run: ${dry_run}
                                                     method: generate_terrestrial_biome_stats
                                                     max_retries: 1
                                                     delay_seconds: 60
@@ -151,6 +170,7 @@ main:
                                                   call: run_job
                                                   args:
                                                     job_path: ${job_path}
+                                                    dry_run: ${dry_run}
                                                     method: generate_habitat_protection_table
                                                     max_retries: 1
                                                     delay_seconds: 60
@@ -158,6 +178,7 @@ main:
                                                   call: run_job
                                                   args:
                                                     job_path: ${job_path}
+                                                    dry_run: ${dry_run}
                                                     method: update_habitat_protection_stats
                                                     max_retries: 1
                                                     delay_seconds: 60
@@ -167,6 +188,7 @@ main:
                                                   call: run_job
                                                   args:
                                                     job_path: ${job_path}
+                                                    dry_run: ${dry_run}
                                                     method: generate_marine_protection_level_stats_table
                                                     max_retries: 1
                                                     delay_seconds: 60
@@ -180,6 +202,7 @@ main:
                                                                 call: run_job
                                                                 args:
                                                                   job_path: ${job_path}
+                                                                  dry_run: ${dry_run}
                                                                   method: update_mpaa_protection_level_stats
                                                                   max_retries: 1
                                                                   delay_seconds: 60
@@ -193,6 +216,7 @@ main:
                                                                           call: run_job
                                                                           args:
                                                                             job_path: ${job_path}
+                                                                            dry_run: ${dry_run}
                                                                             method: update_mpatlas_tileset
                                                                             max_retries: 3
                                                                             delay_seconds: 3600
@@ -202,16 +226,27 @@ main:
                                                   call: run_job
                                                   args:
                                                     job_path: ${job_path}
+                                                    dry_run: ${dry_run}
                                                     method: generate_protected_areas_table
                                                     max_retries: 1
                                                     delay_seconds: 60
                                               - read_pa_updates:
-                                                  call: googleapis.storage.v1.objects.get
-                                                  args:
-                                                    bucket: ${data_bucket}
-                                                    object: ${text.url_encode("intermediates/pa_updates/updates.json")}
-                                                    alt: media
-                                                  result: pa_updates
+                                                  switch:
+                                                    - condition: ${dry_run}
+                                                      steps:
+                                                        - assume_updates:
+                                                            assign:
+                                                              - pa_updates:
+                                                                  updates: true
+                                                    - condition: true
+                                                      steps:
+                                                        - read_updates_file:
+                                                            call: googleapis.storage.v1.objects.get
+                                                            args:
+                                                              bucket: ${data_bucket}
+                                                              object: ${text.url_encode("intermediates/pa_updates/updates.json")}
+                                                              alt: media
+                                                            result: pa_updates
                                               - only_if_updates:
                                                   switch:
                                                     - condition: ${pa_updates.updates}
@@ -226,6 +261,7 @@ main:
                                                                           call: run_job
                                                                           args:
                                                                             job_path: ${job_path}
+                                                                            dry_run: ${dry_run}
                                                                             method: update_protected_areas
                                                                             max_retries: 1
                                                                             delay_seconds: 60
@@ -245,6 +281,7 @@ main:
                                                                                                   call: run_job
                                                                                                   args:
                                                                                                     job_path: ${job_path}
+                                                                                                    dry_run: ${dry_run}
                                                                                                     method: update_marine_protected_areas_tileset
                                                                                                     max_retries: 3
                                                                                                     delay_seconds: 3600
@@ -254,6 +291,7 @@ main:
                                                                                                   call: run_job
                                                                                                   args:
                                                                                                     job_path: ${job_path}
+                                                                                                    dry_run: ${dry_run}
                                                                                                     method: update_terrestrial_protected_areas_tileset
                                                                                                     max_retries: 3
                                                                                                     delay_seconds: 3600
@@ -263,6 +301,7 @@ main:
                                                   call: run_job
                                                   args:
                                                     job_path: ${job_path}
+                                                    dry_run: ${dry_run}
                                                     method: generate_buffered_iho_pa_intersections
                                                     max_retries: 1
                                                     delay_seconds: 60
@@ -283,6 +322,7 @@ main:
                                                             call: run_job
                                                             args:
                                                               job_path: ${job_path}
+                                                              dry_run: ${dry_run}
                                                               method: ${"generate_" + habitat + "_minus_pa"}
                                                               max_retries: 1
                                                               delay_seconds: 60
@@ -290,6 +330,7 @@ main:
                                                             call: run_job
                                                             args:
                                                               job_path: ${job_path}
+                                                              dry_run: ${dry_run}
                                                               method: ${"update_" + habitat + "_minus_pa"}
                                                               max_retries: 1
                                                               delay_seconds: 60
@@ -299,6 +340,7 @@ main:
                                     call: run_job
                                     args:
                                       job_path: ${job_path}
+                                      dry_run: ${dry_run}
                                       method: generate_gadm_minus_pa
                                       max_retries: 1
                                       delay_seconds: 60
@@ -306,6 +348,7 @@ main:
                                     call: run_job
                                     args:
                                       job_path: ${job_path}
+                                      dry_run: ${dry_run}
                                       method: update_gadm_minus_pa
                                       max_retries: 1
                                       delay_seconds: 60
@@ -315,6 +358,7 @@ main:
                                     call: run_job
                                     args:
                                       job_path: ${job_path}
+                                      dry_run: ${dry_run}
                                       method: generate_terrestrial_habitats_minus_pa
                                       max_retries: 1
                                       delay_seconds: 60
@@ -322,6 +366,7 @@ main:
                                     call: run_job
                                     args:
                                       job_path: ${job_path}
+                                      dry_run: ${dry_run}
                                       method: update_terrestrial_habitats_minus_pa
                                       max_retries: 1
                                       delay_seconds: 60
@@ -331,6 +376,7 @@ main:
                       call: run_job
                       args:
                         job_path: ${job_path}
+                        dry_run: ${dry_run}
                         method: download_protected_seas
                         max_retries: 4
                         delay_seconds: 60
@@ -338,6 +384,7 @@ main:
                       call: run_job
                       args:
                         job_path: ${job_path}
+                        dry_run: ${dry_run}
                         method: generate_fishing_protection_table
                         max_retries: 1
                         delay_seconds: 60
@@ -345,6 +392,7 @@ main:
                       call: run_job
                       args:
                         job_path: ${job_path}
+                        dry_run: ${dry_run}
                         method: update_fishing_protection_stats
                         max_retries: 1
                         delay_seconds: 60
@@ -354,15 +402,23 @@ main:
 # Runs a method's job, retrying up to max_retries total attempts with delay_seconds between
 # them. Alerts Slack and fails once the attempts run out.
 run_job:
-  params: [job_path, method, max_retries, delay_seconds]
+  params: [job_path, method, max_retries, delay_seconds, dry_run]
   steps:
     - init:
         assign:
           - attempt: 1
+          - payload_method: ${method}
+    - use_dry_run:
+        switch:
+          - condition: ${dry_run}
+            steps:
+              - set_dry_run_method:
+                  assign:
+                    - payload_method: dry_run
     - build_payload:
         assign:
           - payload:
-              METHOD: ${method}
+              METHOD: ${payload_method}
               ORCHESTRATED: true
               attempt: ${attempt}
               MAX_RETRIES: ${max_retries}
