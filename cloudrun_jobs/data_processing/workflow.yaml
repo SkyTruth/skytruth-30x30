@@ -29,6 +29,42 @@ main:
                         method: download_protected_planet_pas
                         max_retries: 7
                         delay_seconds: 86400
+                  - after_protected_planet_pas:
+                      parallel:
+                        exception_policy: continueAll
+                        branches:
+                          - gadm_minus_pa:
+                              steps:
+                                - generate_gadm_minus_pa:
+                                    call: run_job
+                                    args:
+                                      job_path: ${job_path}
+                                      method: generate_gadm_minus_pa
+                                      max_retries: 1
+                                      delay_seconds: 60
+                                - update_gadm_minus_pa:
+                                    call: run_job
+                                    args:
+                                      job_path: ${job_path}
+                                      method: update_gadm_minus_pa
+                                      max_retries: 1
+                                      delay_seconds: 60
+                          - terrestrial_habitats_minus_pa:
+                              steps:
+                                - generate_terrestrial_habitats_minus_pa:
+                                    call: run_job
+                                    args:
+                                      job_path: ${job_path}
+                                      method: generate_terrestrial_habitats_minus_pa
+                                      max_retries: 1
+                                      delay_seconds: 60
+                                - update_terrestrial_habitats_minus_pa:
+                                    call: run_job
+                                    args:
+                                      job_path: ${job_path}
+                                      method: update_terrestrial_habitats_minus_pa
+                                      max_retries: 1
+                                      delay_seconds: 60
             - protected_seas:
                 steps:
                   - download_protected_seas:
