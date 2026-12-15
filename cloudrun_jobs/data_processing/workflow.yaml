@@ -68,6 +68,88 @@ main:
                                       method: generate_iho_pa_intersections
                                       max_retries: 1
                                       delay_seconds: 60
+                                - after_iho_pa_intersections:
+                                    parallel:
+                                      exception_policy: continueAll
+                                      branches:
+                                        - location_minus_mpa:
+                                            steps:
+                                              - generate_location_minus_mpa:
+                                                  call: run_job
+                                                  args:
+                                                    job_path: ${job_path}
+                                                    method: generate_location_minus_mpa
+                                                    max_retries: 1
+                                                    delay_seconds: 60
+                                              - update_location_minus_mpa:
+                                                  call: run_job
+                                                  args:
+                                                    job_path: ${job_path}
+                                                    method: update_location_minus_mpa
+                                                    max_retries: 1
+                                                    delay_seconds: 60
+                                        - location_minus_fhp_mpa:
+                                            steps:
+                                              - generate_location_minus_fhp_mpa:
+                                                  call: run_job
+                                                  args:
+                                                    job_path: ${job_path}
+                                                    method: generate_location_minus_fhp_mpa
+                                                    max_retries: 1
+                                                    delay_seconds: 60
+                                              - update_location_minus_fhp_mpa:
+                                                  call: run_job
+                                                  args:
+                                                    job_path: ${job_path}
+                                                    method: update_location_minus_fhp_mpa
+                                                    max_retries: 1
+                                                    delay_seconds: 60
+                                        - protection_coverage_stats:
+                                            steps:
+                                              - download_protected_planet:
+                                                  call: run_job
+                                                  args:
+                                                    job_path: ${job_path}
+                                                    method: download_protected_planet
+                                                    max_retries: 1
+                                                    delay_seconds: 60
+                                              - generate_protection_coverage_stats_table:
+                                                  call: run_job
+                                                  args:
+                                                    job_path: ${job_path}
+                                                    method: generate_protection_coverage_stats_table
+                                                    max_retries: 1
+                                                    delay_seconds: 60
+                                              - update_protection_coverage_stats:
+                                                  call: run_job
+                                                  args:
+                                                    job_path: ${job_path}
+                                                    method: update_protection_coverage_stats
+                                                    max_retries: 1
+                                                    delay_seconds: 60
+                                        - habitat_protection_stats:
+                                            steps:
+                                              - generate_terrestrial_biome_stats:
+                                                  call: run_job
+                                                  args:
+                                                    job_path: ${job_path}
+                                                    method: generate_terrestrial_biome_stats
+                                                    max_retries: 1
+                                                    delay_seconds: 60
+                                              - generate_habitat_protection_table:
+                                                  call: run_job
+                                                  args:
+                                                    job_path: ${job_path}
+                                                    method: generate_habitat_protection_table
+                                                    max_retries: 1
+                                                    delay_seconds: 60
+                                              - update_habitat_protection_stats:
+                                                  call: run_job
+                                                  args:
+                                                    job_path: ${job_path}
+                                                    method: update_habitat_protection_stats
+                                                    max_retries: 1
+                                                    delay_seconds: 60
                           - gadm_minus_pa:
                               steps:
                                 - generate_gadm_minus_pa:
