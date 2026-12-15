@@ -257,6 +257,42 @@ main:
                                                                                                     method: update_terrestrial_protected_areas_tileset
                                                                                                     max_retries: 3
                                                                                                     delay_seconds: 3600
+                                        - buffered_iho_pa_intersections:
+                                            steps:
+                                              - generate_buffered_iho_pa_intersections:
+                                                  call: run_job
+                                                  args:
+                                                    job_path: ${job_path}
+                                                    method: generate_buffered_iho_pa_intersections
+                                                    max_retries: 1
+                                                    delay_seconds: 60
+                                              - habitats_minus_pa:
+                                                  parallel:
+                                                    exception_policy: continueAll
+                                                    for:
+                                                      value: habitat
+                                                      in:
+                                                        - mangroves
+                                                        - seamounts
+                                                        - cold_water_corals
+                                                        - saltmarshes
+                                                        - seagrasses
+                                                        - climate_resilient_corals
+                                                      steps:
+                                                        - generate_minus_pa:
+                                                            call: run_job
+                                                            args:
+                                                              job_path: ${job_path}
+                                                              method: ${"generate_" + habitat + "_minus_pa"}
+                                                              max_retries: 1
+                                                              delay_seconds: 60
+                                                        - update_minus_pa:
+                                                            call: run_job
+                                                            args:
+                                                              job_path: ${job_path}
+                                                              method: ${"update_" + habitat + "_minus_pa"}
+                                                              max_retries: 1
+                                                              delay_seconds: 60
                           - gadm_minus_pa:
                               steps:
                                 - generate_gadm_minus_pa:
