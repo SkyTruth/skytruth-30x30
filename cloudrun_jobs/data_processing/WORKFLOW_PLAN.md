@@ -99,7 +99,6 @@ Files the monthly run reads but doesn't produce. They must already exist in the 
 
 ## Notes for building the workflow
 
-- **Month boundary.** `{Mon}` comes from `today_formatted`, evaluated separately in each job. `download_protected_planet_pas`, `download_mpatlas` and `download_protected_seas` can reschedule themselves over days, so a writer and reader can land in different months and miss each other's file. The workflow should set the run month once and pass it in every job's `RUN_PAYLOAD`.
 - **Ordering is stricter than the data needs.** `generate_terrestrial_biome_stats` (and so `generate_habitat_protection_table`) reads nothing from iho and could follow `download_protected_planet_pas` directly. `download_protected_planet` reads nothing; only its child needs iho.
 - <a id="passing-results-to-the-workflow"></a>**Passing results to the workflow.** A Cloud Run Job can't return a value to the workflow, so a job that decides what runs next writes a small JSON file to GCS, and the workflow reads it with the Cloud Storage connector (`googleapis.storage.v1.objects.get`, `alt: media`) and branches with a `switch`. The workflow's service account needs read access to those files.
   - `generate_protected_areas_table` writes `WDPA_PA_UPDATES_FILE_NAME` (`intermediates/pa_updates/updates.json`): `{"updates": true}` when the diff has new, changed or deleted PAs.
