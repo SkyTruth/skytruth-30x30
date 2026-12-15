@@ -755,6 +755,7 @@ def run_from_payload(data: dict, verbose: bool = True) -> tuple[str, int]:
     webhook_url = os.environ.get("SLACK_ALERTS_WEBHOOK", "")
     method = data.get("METHOD", "dry_run")
     trigger_next = data.get("TRIGGER_NEXT", False)
+    orchestrated = data.get("ORCHESTRATED", False)
     max_retries = data.get("MAX_RETRIES", DEFAULT_RETRY_CONFIG["max_retries"])
     attempt = data.get("attempt", 1)
 
@@ -788,6 +789,10 @@ def run_from_payload(data: dict, verbose: bool = True) -> tuple[str, int]:
         return json.dumps(resp), 200
 
     except ScheduleRetry as e:
+        if orchestrated:
+            msg = f"METHOD {method} failed attempt {attempt} of {max_retries}"
+            logger.error({"message": msg, "error": str(e)})
+            return f"{msg}: {e}", 500
         if attempt < e.max_retries:
             logger.warning(
                 {
@@ -815,6 +820,10 @@ def run_from_payload(data: dict, verbose: bool = True) -> tuple[str, int]:
             return f"{msg}: {e}", 500
 
     except Exception as e:
+        if orchestrated:
+            msg = f"METHOD {method} failed attempt {attempt} of {max_retries}"
+            logger.error({"message": msg, "error": str(e), "traceback": traceback.format_exc()})
+            return f"{msg}: {e}", 500
         if attempt <= max_retries:
             delay_seconds = DEFAULT_RETRY_CONFIG["delay_seconds"](attempt)
             logger.warning(

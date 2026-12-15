@@ -6,18 +6,109 @@ main:
           - location: ${sys.get_env("GOOGLE_CLOUD_LOCATION")}
           # This workflow is <project_name>-data-pipeline and each job is <project_name>-data-<method>.
           - job_prefix: ${text.replace_all_regex(sys.get_env("GOOGLE_CLOUD_WORKFLOW_ID"), "pipeline$", "")}
-          - dry_run_payload:
-              METHOD: dry_run
-    - dry_run:
-        call: googleapis.run.v2.projects.locations.jobs.run
-        args:
-          name: ${"projects/" + project + "/locations/" + location + "/jobs/" + job_prefix + "dry-run"}
-          body:
-            overrides:
-              containerOverrides:
-                - env:
-                    - name: RUN_PAYLOAD
-                      value: ${json.encode_to_string(dry_run_payload)}
-        result: dry_run_execution
+          - job_path: ${"projects/" + project + "/locations/" + location + "/jobs/" + job_prefix}
+    - downloads:
+        parallel:
+          exception_policy: continueAll
+          branches:
+            - mpatlas:
+                steps:
+                  - download_mpatlas:
+                      call: run_job
+                      args:
+                        job_path: ${job_path}
+                        method: download_mpatlas
+                        max_retries: 3
+                        delay_seconds: 86400
+            - protected_planet:
+                steps:
+                  - download_protected_planet_pas:
+                      call: run_job
+                      args:
+                        job_path: ${job_path}
+                        method: download_protected_planet_pas
+                        max_retries: 7
+                        delay_seconds: 86400
+            - protected_seas:
+                steps:
+                  - download_protected_seas:
+                      call: run_job
+                      args:
+                        job_path: ${job_path}
+                        method: download_protected_seas
+                        max_retries: 4
+                        delay_seconds: 60
     - done:
-        return: ${dry_run_execution}
+        return: "ok"
+
+# Runs a method's job, retrying up to max_retries total attempts with delay_seconds between
+# them. Alerts Slack and fails once the attempts run out.
+run_job:
+  params: [job_path, method, max_retries, delay_seconds]
+  steps:
+    - init:
+        assign:
+          - attempt: 1
+    - build_payload:
+        assign:
+          - payload:
+              METHOD: ${method}
+              ORCHESTRATED: true
+              attempt: ${attempt}
+              MAX_RETRIES: ${max_retries}
+    - run:
+        try:
+          call: googleapis.run.v2.projects.locations.jobs.run
+          args:
+            name: ${job_path + text.replace_all(method, "_", "-")}
+            body:
+              overrides:
+                containerOverrides:
+                  - env:
+                      - name: RUN_PAYLOAD
+                        value: ${json.encode_to_string(payload)}
+            # Longer than the longest job timeout, so the job's own timeout ends the run.
+            connector_params:
+              timeout: 14400
+          result: execution
+        except:
+          as: e
+          steps:
+            - check_attempts:
+                switch:
+                  # An HttpError means the job couldn't be started (e.g. a missing job or
+                  # permission), which retrying won't fix.
+                  - condition: ${attempt >= max_retries or "HttpError" in e.tags}
+                    steps:
+                      - alert:
+                          call: send_slack_alert
+                          args:
+                            text: ${"METHOD " + method + " failed after " + string(attempt) + " attempts in " + sys.get_env("GOOGLE_CLOUD_WORKFLOW_ID") + " (execution " + sys.get_env("GOOGLE_CLOUD_WORKFLOW_EXECUTION_ID") + ")"}
+                      - fail:
+                          raise: ${e}
+            - wait:
+                call: sys.sleep
+                args:
+                  seconds: ${delay_seconds}
+            - next_attempt:
+                assign:
+                  - attempt: ${attempt + 1}
+                next: build_payload
+    - done:
+        return: ${execution}
+
+send_slack_alert:
+  params: [text]
+  steps:
+    - get_webhook:
+        call: googleapis.secretmanager.v1.projects.secrets.versions.accessString
+        args:
+          secret_id: gcp-slack-alerts-webhook
+          project_id: ${sys.get_env("GOOGLE_CLOUD_PROJECT_ID")}
+        result: webhook_url
+    - post:
+        call: http.post
+        args:
+          url: ${webhook_url}
+          body:
+            text: ${text}
