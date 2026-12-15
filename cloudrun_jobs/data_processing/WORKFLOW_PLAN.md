@@ -18,9 +18,8 @@ flowchart LR
     %% Protected Planet branch: mpatlas and pp_pas run in parallel; iho waits for both
     pp_pas --> gadm_mpa[generate_gadm_minus_pa] --> gadm_mpa_up[update_gadm_minus_pa]
     pp_pas --> terr_hab[generate_terrestrial_habitats_minus_pa] --> terr_hab_up[update_terrestrial_habitats_minus_pa]
-    mpatlas --> join((both done))
-    pp_pas --> join
-    join --> iho[generate_iho_pa_intersections]
+    mpatlas --> iho[generate_iho_pa_intersections]
+    pp_pas --> iho
 
     iho --> level[generate_marine_protection_level_stats_table]
     level --> level_up[update_mpaa_protection_level_stats]
@@ -52,7 +51,7 @@ flowchart LR
     class mpatlas_tiles,marine_tiles,terr_tiles envOnly
 ```
 
-The only join is "both done": `generate_iho_pa_intersections` reads files from both downloads, while the gadm and terrestrial-habitats chains only need `download_protected_planet_pas` and start as soon as it finishes. Everything else is a tree.
+The only join is at `generate_iho_pa_intersections`, which reads files from both downloads, while the gadm and terrestrial-habitats chains only need `download_protected_planet_pas` and start as soon as it finishes. Everything else is a tree.
 
 A `parallel` block only finishes when every branch does, so this join uses a `shared` `mpatlas_status` flag instead:
 
