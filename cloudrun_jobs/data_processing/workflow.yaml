@@ -38,6 +38,20 @@ main:
                         method: download_protected_seas
                         max_retries: 4
                         delay_seconds: 60
+                  - generate_fishing_protection_table:
+                      call: run_job
+                      args:
+                        job_path: ${job_path}
+                        method: generate_fishing_protection_table
+                        max_retries: 1
+                        delay_seconds: 60
+                  - update_fishing_protection_stats:
+                      call: run_job
+                      args:
+                        job_path: ${job_path}
+                        method: update_fishing_protection_stats
+                        max_retries: 1
+                        delay_seconds: 60
     - done:
         return: "ok"
 
