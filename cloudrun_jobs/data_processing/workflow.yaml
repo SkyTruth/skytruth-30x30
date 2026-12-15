@@ -9,6 +9,8 @@ main:
           # This workflow is <project_name>-data-pipeline and each job is <project_name>-data-<method>.
           - job_prefix: ${text.replace_all_regex(sys.get_env("GOOGLE_CLOUD_WORKFLOW_ID"), "pipeline$", "")}
           - job_path: ${"projects/" + project + "/locations/" + location + "/jobs/" + job_prefix}
+          # Filled in by Terraform when it deploys the workflow.
+          - data_bucket: __DATA_BUCKET__
           - mpatlas_status: running
     - read_environment:
         switch:
@@ -194,6 +196,67 @@ main:
                                                                             method: update_mpatlas_tileset
                                                                             max_retries: 3
                                                                             delay_seconds: 3600
+                                        - protected_areas:
+                                            steps:
+                                              - generate_protected_areas_table:
+                                                  call: run_job
+                                                  args:
+                                                    job_path: ${job_path}
+                                                    method: generate_protected_areas_table
+                                                    max_retries: 1
+                                                    delay_seconds: 60
+                                              - read_pa_updates:
+                                                  call: googleapis.storage.v1.objects.get
+                                                  args:
+                                                    bucket: ${data_bucket}
+                                                    object: ${text.url_encode("intermediates/pa_updates/updates.json")}
+                                                    alt: media
+                                                  result: pa_updates
+                                              - only_if_updates:
+                                                  switch:
+                                                    - condition: ${pa_updates.updates}
+                                                      steps:
+                                                        - after_protected_areas_table:
+                                                            parallel:
+                                                              exception_policy: continueAll
+                                                              branches:
+                                                                - update_protected_areas:
+                                                                    steps:
+                                                                      - update_protected_areas:
+                                                                          call: run_job
+                                                                          args:
+                                                                            job_path: ${job_path}
+                                                                            method: update_protected_areas
+                                                                            max_retries: 1
+                                                                            delay_seconds: 60
+                                                                - protected_area_tilesets:
+                                                                    steps:
+                                                                      - production_only:
+                                                                          switch:
+                                                                            - condition: ${environment == "production"}
+                                                                              steps:
+                                                                                - tilesets:
+                                                                                    parallel:
+                                                                                      exception_policy: continueAll
+                                                                                      branches:
+                                                                                        - marine:
+                                                                                            steps:
+                                                                                              - update_marine_protected_areas_tileset:
+                                                                                                  call: run_job
+                                                                                                  args:
+                                                                                                    job_path: ${job_path}
+                                                                                                    method: update_marine_protected_areas_tileset
+                                                                                                    max_retries: 3
+                                                                                                    delay_seconds: 3600
+                                                                                        - terrestrial:
+                                                                                            steps:
+                                                                                              - update_terrestrial_protected_areas_tileset:
+                                                                                                  call: run_job
+                                                                                                  args:
+                                                                                                    job_path: ${job_path}
+                                                                                                    method: update_terrestrial_protected_areas_tileset
+                                                                                                    max_retries: 3
+                                                                                                    delay_seconds: 3600
                           - gadm_minus_pa:
                               steps:
                                 - generate_gadm_minus_pa:

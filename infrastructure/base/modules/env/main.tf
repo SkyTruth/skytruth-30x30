@@ -693,7 +693,17 @@ module "data_pipes_workflow" {
   name               = "${var.project_name}-data-pipeline"
   description        = "Runs the data pipeline's Cloud Run Jobs in order"
   service_account_id = "${var.project_name}-data-workflow-sa"
-  source_contents    = file("${path.root}/../../cloudrun_jobs/data_processing/workflow.yaml")
+  source_contents = replace(
+    file("${path.root}/../../cloudrun_jobs/data_processing/workflow.yaml"),
+    "__DATA_BUCKET__",
+    google_storage_bucket.data_bucket.name
+  )
+}
+
+resource "google_storage_bucket_iam_member" "workflow_data_bucket_viewer" {
+  bucket = google_storage_bucket.data_bucket.name
+  role   = "roles/storage.objectViewer"
+  member = "serviceAccount:${module.data_pipes_workflow.service_account_email}"
 }
 
 # Lets the workflow start any method's job with a RUN_PAYLOAD override.
