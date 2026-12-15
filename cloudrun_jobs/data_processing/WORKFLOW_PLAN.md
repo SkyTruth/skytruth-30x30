@@ -4,7 +4,7 @@ How the monthly run in `dispatch_publisher` maps onto Google Workflows. Static/o
 
 ## Fan-out
 
-Siblings run as `parallel` branches. A step with several incoming arrows starts only after all of them finish. Dashed nodes only run in staging and production. Thick arrows only run when the previous step writes `{"updates": true}` (see [Passing results to the workflow](#passing-results-to-the-workflow)).
+Siblings run as `parallel` branches. A step with several incoming arrows starts only after all of them finish. Dashed nodes (tilesets) only run in production: the workflow reads `{"environment": "production"}` from its execution argument and treats a missing argument as non-production. Thick arrows only run when the previous step writes `{"updates": true}` (see [Passing results to the workflow](#passing-results-to-the-workflow)).
 
 ```mermaid
 flowchart LR

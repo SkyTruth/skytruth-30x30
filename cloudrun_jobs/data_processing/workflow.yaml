@@ -1,13 +1,22 @@
 main:
+  params: [args]
   steps:
     - init:
         assign:
+          - environment: staging
           - project: ${sys.get_env("GOOGLE_CLOUD_PROJECT_ID")}
           - location: ${sys.get_env("GOOGLE_CLOUD_LOCATION")}
           # This workflow is <project_name>-data-pipeline and each job is <project_name>-data-<method>.
           - job_prefix: ${text.replace_all_regex(sys.get_env("GOOGLE_CLOUD_WORKFLOW_ID"), "pipeline$", "")}
           - job_path: ${"projects/" + project + "/locations/" + location + "/jobs/" + job_prefix}
           - mpatlas_status: running
+    - read_environment:
+        switch:
+          - condition: ${args != null and "environment" in args}
+            steps:
+              - set_environment:
+                  assign:
+                    - environment: ${args.environment}
     - pipeline:
         parallel:
           exception_policy: continueAll
@@ -150,6 +159,41 @@ main:
                                                     method: update_habitat_protection_stats
                                                     max_retries: 1
                                                     delay_seconds: 60
+                                        - protection_level_stats:
+                                            steps:
+                                              - generate_marine_protection_level_stats_table:
+                                                  call: run_job
+                                                  args:
+                                                    job_path: ${job_path}
+                                                    method: generate_marine_protection_level_stats_table
+                                                    max_retries: 1
+                                                    delay_seconds: 60
+                                              - after_protection_level_stats_table:
+                                                  parallel:
+                                                    exception_policy: continueAll
+                                                    branches:
+                                                      - mpaa_protection_level_stats:
+                                                          steps:
+                                                            - update_mpaa_protection_level_stats:
+                                                                call: run_job
+                                                                args:
+                                                                  job_path: ${job_path}
+                                                                  method: update_mpaa_protection_level_stats
+                                                                  max_retries: 1
+                                                                  delay_seconds: 60
+                                                      - mpatlas_tileset:
+                                                          steps:
+                                                            - production_only:
+                                                                switch:
+                                                                  - condition: ${environment == "production"}
+                                                                    steps:
+                                                                      - update_mpatlas_tileset:
+                                                                          call: run_job
+                                                                          args:
+                                                                            job_path: ${job_path}
+                                                                            method: update_mpatlas_tileset
+                                                                            max_retries: 3
+                                                                            delay_seconds: 3600
                           - gadm_minus_pa:
                               steps:
                                 - generate_gadm_minus_pa:
