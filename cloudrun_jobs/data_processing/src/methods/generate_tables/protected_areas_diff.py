@@ -100,9 +100,7 @@ def generate_protected_areas_diff_table(
 
     # True if the database is being updated, otherwise False. Saved as JSON so the
     # workflow can read it and skip the update steps when there is nothing to apply.
-    updates = (
-        len(db_changes["new"]) + len(db_changes["changed"]) + len(db_changes["deleted"]) > 0
-    )
+    updates = len(db_changes["new"]) + len(db_changes["changed"]) + len(db_changes["deleted"]) > 0
     bucket.blob(updates_file_name).upload_from_string(
         json.dumps({"updates": updates}), content_type="application/json"
     )
