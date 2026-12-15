@@ -1,3 +1,4 @@
+import json
 import pickle
 
 import pandas as pd
@@ -153,7 +154,7 @@ def test_returns_true_when_new_or_changed_present(
     assert result is True
 
 
-def test_returns_false_when_no_new_or_changed(
+def test_returns_true_when_only_deleted_present(
     monkeypatch, tmp_path, updated_pas_df, current_db_rows, gcs_mock
 ):
     _patch_deps(
@@ -166,7 +167,50 @@ def test_returns_false_when_no_new_or_changed(
 
     result = gen_tables.generate_protected_areas_diff_table(verbose=False)
 
+    assert result is True
+
+
+def test_returns_false_when_no_changes(
+    monkeypatch, tmp_path, updated_pas_df, current_db_rows, gcs_mock
+):
+    _patch_deps(
+        monkeypatch,
+        tmp_path,
+        updated_pas=updated_pas_df,
+        current_db=current_db_rows,
+        db_changes={"new": [], "changed": [], "deleted": []},
+    )
+
+    result = gen_tables.generate_protected_areas_diff_table(verbose=False)
+
     assert result is False
+
+
+@pytest.mark.parametrize(
+    "db_changes, expected",
+    [
+        ({"new": [{"wdpaid": "2"}], "changed": [], "deleted": []}, True),
+        ({"new": [], "changed": [], "deleted": []}, False),
+    ],
+)
+def test_uploads_updates_json_for_the_workflow(
+    monkeypatch, tmp_path, updated_pas_df, current_db_rows, gcs_mock, db_changes, expected
+):
+    _patch_deps(
+        monkeypatch,
+        tmp_path,
+        updated_pas=updated_pas_df,
+        current_db=current_db_rows,
+        db_changes=db_changes,
+    )
+
+    gen_tables.generate_protected_areas_diff_table(
+        updates_file_name="path/to/updates.json", verbose=False
+    )
+
+    assert "path/to/updates.json" in gcs_mock["bucket"].blob_names
+    assert json.loads(gcs_mock["blob"].uploaded_string) == {"updates": expected}
+    assert gcs_mock["blob"].string_kwargs == {"content_type": "application/json"}
 
 
 def test_uploads_pickle_to_correct_bucket_and_blob(
@@ -190,7 +234,7 @@ def test_uploads_pickle_to_correct_bucket_and_blob(
     client = gcs_mock["client_holder"]["client"]
     assert client.project == "my-project"
     assert client.bucket_name == "my-bucket"
-    assert gcs_mock["bucket"].blob_name == "path/to/pa_changes.pkl"
+    assert "path/to/pa_changes.pkl" in gcs_mock["bucket"].blob_names
     assert gcs_mock["blob"].uploaded_filename == "db_changes.pkl"
 
 

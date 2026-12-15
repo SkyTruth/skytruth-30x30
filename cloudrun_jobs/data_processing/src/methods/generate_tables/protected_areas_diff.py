@@ -1,3 +1,4 @@
+import json
 import pickle
 
 import pandas as pd
@@ -9,6 +10,7 @@ from src.core.params import (
     PROJECT,
     WDPA_META_FILE_NAME,
     WDPA_PA_FILE_NAME,
+    WDPA_PA_UPDATES_FILE_NAME,
 )
 from src.methods.protected_areas.protected_areas import (
     generate_protected_areas_table,
@@ -24,6 +26,7 @@ def generate_protected_areas_diff_table(
     wdpa_file_name: str = WDPA_META_FILE_NAME,
     mpatlas_file_name: str = MPATLAS_META_FILE_NAME,
     pa_file_name: str = WDPA_PA_FILE_NAME,
+    updates_file_name: str = WDPA_PA_UPDATES_FILE_NAME,
     bucket: str = BUCKET,
     project: str = PROJECT,
     verbose: bool = True,
@@ -95,5 +98,13 @@ def generate_protected_areas_diff_table(
     if verbose:
         logger.info({"message": f"Uploaded {source_file} to gs://{bucket}/{pa_file_name}"})
 
-    # return True if the database is being updated, otherwise False
-    return len(db_changes["new"]) + len(db_changes["changed"]) > 0
+    # True if the database is being updated, otherwise False. Saved as JSON so the
+    # workflow can read it and skip the update steps when there is nothing to apply.
+    updates = (
+        len(db_changes["new"]) + len(db_changes["changed"]) + len(db_changes["deleted"]) > 0
+    )
+    bucket.blob(updates_file_name).upload_from_string(
+        json.dumps({"updates": updates}), content_type="application/json"
+    )
+
+    return updates
