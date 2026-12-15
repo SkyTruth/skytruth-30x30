@@ -27,9 +27,9 @@ flowchart LR
     level -.-> mpatlas_tiles[update_mpatlas_tileset]
 
     iho --> pas[generate_protected_areas_table]
-    pas -->|if updates| pas_up[update_protected_areas]
-    pas -.->|if updates| marine_tiles[update_marine_protected_areas_tileset]
-    pas -.->|if updates| terr_tiles[update_terrestrial_protected_areas_tileset]
+    pas --> pas_up[update_protected_areas]
+    pas -.-> marine_tiles[update_marine_protected_areas_tileset]
+    pas -.-> terr_tiles[update_terrestrial_protected_areas_tileset]
 
     iho --> biome[generate_terrestrial_biome_stats]
     biome --> hab[generate_habitat_protection_table] --> hab_up[update_habitat_protection_stats]
@@ -103,5 +103,6 @@ Files the monthly run reads but doesn't produce. They must already exist in the 
 
 - **Month boundary.** `{Mon}` comes from `today_formatted`, evaluated separately in each job. `download_protected_planet_pas`, `download_mpatlas` and `download_protected_seas` can reschedule themselves over days, so a writer and reader can land in different months and miss each other's file. The workflow should set the run month once and pass it in every job's `RUN_PAYLOAD`.
 - **Ordering is stricter than the data needs.** `generate_terrestrial_biome_stats` (and so `generate_habitat_protection_table`) reads nothing from iho and could follow `download_protected_planet_pas` directly. `download_protected_planet` reads nothing; only its child needs iho.
+- **Protected area updates always run.** Today `generate_protected_areas_table` only continues when its diff has new or changed PAs. Jobs can't return values to the workflow, so `update_protected_areas` and the PA tilesets run every month instead: the update has nothing to apply when the diff is empty (confirm it handles that), and the tilesets rebuild unchanged. This also fixes a bug where a month with only deleted PAs never applied the deletions (`protected_areas_diff.py` ignores `db_changes["deleted"]`).
 - **Self-rescheduling retries.** `ScheduleRetry` currently re-enqueues through Cloud Tasks. Under the workflow, these become `try`/`retry` with `sys.sleep`.
 - **TODO (TECH-3777): split `generate_habitat_protection_table`.** It loops over marine habitats (mangroves, seamounts, cold-water-corals, saltmarshes, seagrasses, plus other-corals and climate-resilient-corals) and terrestrial biomes (forest, savanna, shrubland, grassland, wetlands-open-waters, rocky-mountains, desert, artificial). Splitting it into one step per habitat would let them run in parallel, with a join step that combines them into the table.
