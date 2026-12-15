@@ -52,14 +52,12 @@ flowchart LR
     class mpatlas_tiles,marine_tiles,terr_tiles envOnly
 ```
 
-The only join is "both done": `generate_iho_pa_intersections` reads files from both `download_mpatlas` and `download_protected_planet_pas`. The gadm and terrestrial-habitats chains only need `download_protected_planet_pas`, so they run alongside the join rather than after it. Everything else is a tree.
+The only join is "both done": `generate_iho_pa_intersections` reads files from both downloads, while the gadm and terrestrial-habitats chains only need `download_protected_planet_pas` and start as soon as it finishes. Everything else is a tree.
 
-A `parallel` block only finishes when all its branches do, so this shape needs a shared flag:
+A `parallel` block only finishes when every branch does, so this join uses a `shared` `mpatlas_status` flag instead:
 
-- Branch 1 runs `download_mpatlas`, then sets a `shared` `mpatlas_done` flag.
-- Branch 2 runs `download_protected_planet_pas`, then a nested `parallel` with the gadm chain, the terrestrial-habitats chain, and a branch that loops on `sys.sleep` until `mpatlas_done` is set before running the iho subtree.
-
-If `download_mpatlas` fails, the default exception policy cancels the waiting branch.
+- The `mpatlas` branch sets it to `done`, or to `failed` if `download_mpatlas` runs out of attempts.
+- After `download_protected_planet_pas`, a nested `parallel` runs the gadm chain, the terrestrial-habitats chain, and an iho branch that checks the flag every 10 minutes. It runs `generate_iho_pa_intersections` on `done` and stops with an error on `failed`.
 
 ## Files passed between monthly steps
 

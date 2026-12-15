@@ -7,19 +7,33 @@ main:
           # This workflow is <project_name>-data-pipeline and each job is <project_name>-data-<method>.
           - job_prefix: ${text.replace_all_regex(sys.get_env("GOOGLE_CLOUD_WORKFLOW_ID"), "pipeline$", "")}
           - job_path: ${"projects/" + project + "/locations/" + location + "/jobs/" + job_prefix}
-    - downloads:
+          - mpatlas_status: running
+    - pipeline:
         parallel:
           exception_policy: continueAll
+          shared: [mpatlas_status]
           branches:
             - mpatlas:
                 steps:
                   - download_mpatlas:
-                      call: run_job
-                      args:
-                        job_path: ${job_path}
-                        method: download_mpatlas
-                        max_retries: 3
-                        delay_seconds: 86400
+                      try:
+                        call: run_job
+                        args:
+                          job_path: ${job_path}
+                          method: download_mpatlas
+                          max_retries: 3
+                          delay_seconds: 86400
+                      except:
+                        as: e
+                        steps:
+                          - mark_mpatlas_failed:
+                              assign:
+                                - mpatlas_status: failed
+                          - reraise:
+                              raise: ${e}
+                  - mark_mpatlas_done:
+                      assign:
+                        - mpatlas_status: done
             - protected_planet:
                 steps:
                   - download_protected_planet_pas:
@@ -32,7 +46,28 @@ main:
                   - after_protected_planet_pas:
                       parallel:
                         exception_policy: continueAll
+                        shared: [mpatlas_status]
                         branches:
+                          - iho_pa_intersections:
+                              steps:
+                                - wait_for_mpatlas:
+                                    switch:
+                                      - condition: ${mpatlas_status == "done"}
+                                        next: generate_iho_pa_intersections
+                                      - condition: ${mpatlas_status == "failed"}
+                                        raise: "download_mpatlas failed, so generate_iho_pa_intersections was skipped"
+                                - sleep:
+                                    call: sys.sleep
+                                    args:
+                                      seconds: 600
+                                    next: wait_for_mpatlas
+                                - generate_iho_pa_intersections:
+                                    call: run_job
+                                    args:
+                                      job_path: ${job_path}
+                                      method: generate_iho_pa_intersections
+                                      max_retries: 1
+                                      delay_seconds: 60
                           - gadm_minus_pa:
                               steps:
                                 - generate_gadm_minus_pa:
