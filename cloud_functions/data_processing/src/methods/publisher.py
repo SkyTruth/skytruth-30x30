@@ -17,8 +17,7 @@ from src.core.params import (
     BUCKET,
     BUFFERED_MARINE_LOCATIONS_FILE_NAME,
     CHUNK_SIZE,
-    CLIMATE_RES_CORAL_SOURCE_FILE,
-    CLIMATE_RESILIENT_CORALS_HABITATS,
+    CLIMATE_RESILIENT_CORALS_RASTER_PATH,
     CONSERVATION_BUILDER_HABITAT_DATA_PATTERN,
     CONSERVATION_BUILDER_HABITAT_TILES_DIR_PATTERN,
     CONSERVATION_BUILDER_MARINE_DATA,
@@ -77,6 +76,7 @@ from src.methods.iho_pa_intersections import generate_iho_pa_intersections
 from src.methods.static_processes import (
     download_marine_habitats,
     generate_terrestrial_biome_stats_country,
+    process_climate_resilient_corals_raster,
     process_eez_geoms,
     process_eez_land_union,
     process_gadm_geoms,
@@ -88,7 +88,6 @@ from src.methods.static_processes import (
 from src.methods.subtract_geometries import (
     generate_location_minus_fhp_mpa,
     generate_marine_habitat_minus_pa,
-    generate_raster_habitat_minus_pa,
     generate_raster_habitat_tiles,
     generate_total_area_minus_pa,
 )
@@ -407,6 +406,9 @@ def dispatch_publisher(
         case "process_mangrove_raster":
             process_mangrove_raster(verbose=verbose)
 
+        case "process_climate_resilient_corals_raster":
+            process_climate_resilient_corals_raster(verbose=verbose)
+
         case "process_near_shore_iho":
             process_near_shore_iho(verbose=verbose)
             step_list = ["process_marine_habitat_geoms"]
@@ -607,12 +609,12 @@ def dispatch_publisher(
             step_list = ["update_seagrasses_minus_pa"]
 
         case "generate_climate_resilient_corals_minus_pa":
-            generate_raster_habitat_minus_pa(
-                habitat_file_name=CLIMATE_RES_CORAL_SOURCE_FILE,
-                habitats=CLIMATE_RESILIENT_CORALS_HABITATS,
+            generate_raster_habitat_tiles(
+                habitat="climate-resilient-corals",
+                raster_file_name=CLIMATE_RESILIENT_CORALS_RASTER_PATH,
                 total_area_file=BUFFERED_MARINE_LOCATIONS_FILE_NAME,
                 pa_file=WDPA_WITH_BUFFERED_SEAS_FILE_NAME,
-                n_jobs=-1,
+                tolerance=TOLERANCE,
                 verbose=verbose,
             )
             step_list = ["update_climate_resilient_corals_minus_pa"]
@@ -739,13 +741,13 @@ def dispatch_publisher(
             )
 
         case "update_climate_resilient_corals_minus_pa":
-            # One table per raster class
-            for habitat in CLIMATE_RESILIENT_CORALS_HABITATS:
-                update_cb(
-                    table_name=f"{habitat.replace('-', '_')}_minus_pa",
-                    gcs_file=CONSERVATION_BUILDER_HABITAT_DATA_PATTERN.format(habitat=habitat),
-                    verbose=verbose,
-                )
+            update_cb_raster(
+                table_name="climate_resilient_corals_minus_pa",
+                gcs_dir=CONSERVATION_BUILDER_HABITAT_TILES_DIR_PATTERN.format(
+                    habitat="climate-resilient-corals"
+                ),
+                verbose=verbose,
+            )
 
         # ------------------
         #   Map Tilesets Updates
