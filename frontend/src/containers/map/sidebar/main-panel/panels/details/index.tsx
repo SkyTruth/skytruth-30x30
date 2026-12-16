@@ -166,7 +166,7 @@ const SidebarDetails: FCWithMessages = () => {
 
   const isSeas = isCustomRegion ? customRegionType === 'sea' : titleCountry?.type === 'sea';
 
-  // Seas have no terrestrial counterpart layer, so keep the sea boundary on 
+  // Seas have no terrestrial counterpart layer, so keep the sea boundary on
   // if its turned on.
   useMapDefaultLayers(isSeas ? BOUNDARY_LAYER_SLUGS.sea.marine : NO_LAYERS_TO_KEEP);
 
