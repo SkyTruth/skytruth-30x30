@@ -55,6 +55,7 @@ export const customLayerEngaged = (payload: CustomLayerEngagedPayload) => {
 
 type ConservationStatsImpressedPayload = {
   countries: string[];
+  seas: string[];
   environment: string;
   area?: number;
 };
