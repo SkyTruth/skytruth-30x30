@@ -38,6 +38,7 @@ const DetailsButton: FCWithMessages<DetailsButtonProps> = ({
         className
       )}
       size="full"
+      data-heap="insights-table-toggle"
       onClick={handleButtonClick}
       disabled={disabled}
     >

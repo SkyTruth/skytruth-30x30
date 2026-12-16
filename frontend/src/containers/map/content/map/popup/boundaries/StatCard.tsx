@@ -127,6 +127,7 @@ const StatCard: FC<StatCardProps> = ({
       <button
         type="button"
         className="block w-full border border-black px-4 py-2.5 text-center font-mono text-xs"
+        data-heap="popup-open-insights"
         onClick={() => handleLocationSelected(iso)}
       >
         {t(POPUP_BUTTON_CONTENT_BY_SOURCE[source?.['id']])}

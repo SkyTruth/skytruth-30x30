@@ -67,6 +67,7 @@ const LocationTypeToggle: FCWithMessages<LocationTypeToggleProps> = ({
         className={cn(toggleVariants({ theme }), { 'text-[.65rem]': isCustomRegionActive })}
         value="all"
         aria-label={t('all')}
+        data-heap="location-filter-all"
       >
         {t('all')}
       </ToggleGroup.Item>
@@ -74,6 +75,7 @@ const LocationTypeToggle: FCWithMessages<LocationTypeToggleProps> = ({
         className={cn(toggleVariants({ theme }), { 'text-[.65rem]': isCustomRegionActive })}
         value="country"
         aria-label={t('countries')}
+        data-heap="location-filter-countries"
       >
         {t('countries')}
       </ToggleGroup.Item>
@@ -81,6 +83,7 @@ const LocationTypeToggle: FCWithMessages<LocationTypeToggleProps> = ({
         className={cn(toggleVariants({ theme }), { 'text-[.65rem]': isCustomRegionActive })}
         value="regionsHighseas"
         aria-label={regionsLabel}
+        data-heap="location-filter-regions"
       >
         {regionsLabel}
       </ToggleGroup.Item>
@@ -89,6 +92,7 @@ const LocationTypeToggle: FCWithMessages<LocationTypeToggleProps> = ({
           className={cn(toggleVariants({ theme }), { 'text-[.65rem]': isCustomRegionActive })}
           value="customRegion"
           aria-label={t('custom-region')}
+          data-heap="location-filter-custom-region"
         >
           {t('custom-region')}
         </ToggleGroup.Item>
