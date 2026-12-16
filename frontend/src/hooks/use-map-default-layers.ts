@@ -7,7 +7,7 @@ import { useSyncMapContentSettings } from '@/containers/map/sync-settings';
 
 import useDatasetsByEnvironment from './use-datasets-by-environment';
 
-const NO_LAYERS_TO_KEEP: string[] = [];
+export const NO_LAYERS_TO_KEEP: string[] = [];
 
 export default function useMapDefaultLayers(layersToKeep = NO_LAYERS_TO_KEEP) {
   const [mapLayers, setMapLayers] = useSyncMapLayers();
