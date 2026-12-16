@@ -3,7 +3,7 @@ import { useLocale } from 'next-intl';
 import { useGetLocations } from '@/types/generated/location';
 import { LocationListResponse } from '@/types/generated/strapi.schemas';
 
-// Module-level so react-query keeps returning the same Set between renders
+// Kept outside the hook, so react-query keeps returning the same Set between renders
 const NO_LOCATIONS: LocationListResponse = { data: [] };
 const selectSeaCodes = ({ data }: LocationListResponse) => new Set(data.map(({ code }) => code));
 
