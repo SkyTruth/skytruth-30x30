@@ -7,6 +7,7 @@ enum HeapEvents {
   LayerToggleEngaged = '30x30 Layer Toggle Engaged',
   ScreenshotEngaged = '30x30 Screenshot Engaged',
   LayersImpressed = '30x30 Layers Impressed',
+  LocationPageImpressed = '30x30 Location Page Impressed',
 }
 
 export enum CustomRegionActions {
@@ -94,4 +95,13 @@ type LayersImpressedPayload = {
 
 export const layersImpressed = (payload: LayersImpressedPayload) => {
   window.heap?.track(HeapEvents.LayersImpressed, payload);
+};
+
+type LocationPageImpressedPayload = {
+  location_code: string;
+  location_type: string;
+};
+
+export const locationPageImpressed = (payload: LocationPageImpressedPayload) => {
+  window.heap?.track(HeapEvents.LocationPageImpressed, payload);
 };
