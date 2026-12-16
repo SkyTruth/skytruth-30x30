@@ -50,9 +50,10 @@ const StatCard: FC<StatCardProps> = ({
         action: CustomRegionActions.Add,
         country: code,
         custom_region: [...newLocs],
+        region_type: customRegionType,
       });
     },
-    [setCustomRegionLocations, customRegionLocations]
+    [setCustomRegionLocations, customRegionLocations, customRegionType]
   );
 
   const handleRemoveFromCustomRegion = useCallback(
@@ -64,9 +65,10 @@ const StatCard: FC<StatCardProps> = ({
         action: CustomRegionActions.Remove,
         country: code,
         custom_region: [...newLocs],
+        region_type: customRegionType,
       });
     },
-    [setCustomRegionLocations, customRegionLocations]
+    [setCustomRegionLocations, customRegionLocations, customRegionType]
   );
 
   const isLocatonInCustomRegion = customRegionLocations?.has(iso);

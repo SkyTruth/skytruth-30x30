@@ -1,3 +1,5 @@
+import type { CustomRegionType } from '@/hooks/use-custom-region-type';
+
 enum HeapEvents {
   CustomRegionEngaged = '30x30 Custom Region Engaged',
   CustomLayerEngaged = '30x30 Custom Layer Engaged',
@@ -20,6 +22,7 @@ type CustomRegionEngagedPayload = {
   action: CustomRegionActions;
   country?: string;
   custom_region?: string[];
+  region_type?: CustomRegionType;
 };
 export const customRegionEngaged = (payload: CustomRegionEngagedPayload) => {
   window.heap?.track(HeapEvents.CustomRegionEngaged, payload);

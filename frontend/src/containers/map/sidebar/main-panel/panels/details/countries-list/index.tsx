@@ -57,6 +57,7 @@ const CountriesList: FCWithMessages<CountriesListProps> = ({
     setCustomRegionLocations(new Set());
     customRegionEngaged({
       action: CustomRegionActions.Clear,
+      region_type: isSeas ? 'sea' : 'country',
     });
   };
 
