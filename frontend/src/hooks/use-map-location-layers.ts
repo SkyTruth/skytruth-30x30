@@ -6,10 +6,10 @@ import { useSyncMapLayers } from '@/containers/map/content/map/sync-settings';
 import { useSyncMapContentSettings } from '@/containers/map/sync-settings';
 import { Location } from '@/types/generated/strapi.schemas';
 
-const BOUNDARY_LAYER_SLUGS: Record<string, Record<'terrestrial' | 'marine', string[]>> = {
+export const BOUNDARY_LAYER_SLUGS: Record<string, Record<'terrestrial' | 'marine', string[]>> = {
   region: { terrestrial: ['trr'], marine: ['mrr'] },
   country: { terrestrial: ['cnt'], marine: ['eez'] },
-  sea: { terrestrial: [], marine: ['iho'] },
+  sea: { terrestrial: [], marine: ['bow'] },
 };
 
 /**
