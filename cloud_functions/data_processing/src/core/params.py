@@ -316,6 +316,7 @@ CONSERVATION_BUILDER_HABITAT_TILES_DIR_PATTERN = "conservation_builder/{habitat}
 # ------------------------------------------------------------
 CLIMATE_RES_CORAL_SOURCE_FILE = "raw/climate_resilient_corals.tif"
 CLIMATE_RESILIENT_CORALS_HABITATS = ("other-corals", "climate-resilient-corals")
+CLIMATE_RESILIENT_CORALS_RASTER_PATH = "static/climate_resilient_corals.tif"
 
 # ------------------------------------------------------------
 #                     Workflow Parameters
@@ -337,6 +338,7 @@ LONG_RUNNING_TASKS = [
     "update_climate_resilient_coral_tileset",
     "process_marine_habitat_geoms",
     "process_mangrove_raster",
+    "process_climate_resilient_corals_raster",
     "generate_habitat_protection_table",
     "generate_protection_coverage_stats_table",
     "download_protected_seas",
