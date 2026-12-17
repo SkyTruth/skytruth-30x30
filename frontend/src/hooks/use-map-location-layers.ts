@@ -9,7 +9,7 @@ import { Location } from '@/types/generated/strapi.schemas';
 export const BOUNDARY_LAYER_SLUGS: Record<string, Record<'terrestrial' | 'marine', string[]>> = {
   region: { terrestrial: ['trr'], marine: ['mrr'] },
   country: { terrestrial: ['cnt'], marine: ['eez'] },
-  sea: { terrestrial: [], marine: ['bow'] },
+  sea: { terrestrial: ['bow'], marine: ['bow'] },
 };
 
 /**
@@ -40,7 +40,9 @@ export default function useMapLocationLayers(location: Pick<Location, 'code' | '
     if (!layers) return;
 
     const boundarySlugs =
-      tab === 'summary' ? [...layers.terrestrial, ...layers.marine] : (layers[tab] ?? []);
+      tab === 'summary'
+        ? [...new Set([...layers.terrestrial, ...layers.marine])]
+        : (layers[tab] ?? []);
 
     setMapLayers((activeLayers) => [
       ...boundarySlugs,
