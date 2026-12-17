@@ -1,3 +1,5 @@
+import type { CustomRegionType } from '@/hooks/use-custom-region-type';
+
 enum HeapEvents {
   CustomRegionEngaged = '30x30 Custom Region Engaged',
   CustomLayerEngaged = '30x30 Custom Layer Engaged',
@@ -5,6 +7,7 @@ enum HeapEvents {
   LayerToggleEngaged = '30x30 Layer Toggle Engaged',
   ScreenshotEngaged = '30x30 Screenshot Engaged',
   LayersImpressed = '30x30 Layers Impressed',
+  LocationPageImpressed = '30x30 Location Page Impressed',
 }
 
 export enum CustomRegionActions {
@@ -20,6 +23,7 @@ type CustomRegionEngagedPayload = {
   action: CustomRegionActions;
   country?: string;
   custom_region?: string[];
+  region_type?: CustomRegionType;
 };
 export const customRegionEngaged = (payload: CustomRegionEngagedPayload) => {
   window.heap?.track(HeapEvents.CustomRegionEngaged, payload);
@@ -52,6 +56,7 @@ export const customLayerEngaged = (payload: CustomLayerEngagedPayload) => {
 
 type ConservationStatsImpressedPayload = {
   countries: string[];
+  seas: string[];
   environment: string;
   area?: number;
 };
@@ -90,4 +95,13 @@ type LayersImpressedPayload = {
 
 export const layersImpressed = (payload: LayersImpressedPayload) => {
   window.heap?.track(HeapEvents.LayersImpressed, payload);
+};
+
+type LocationPageImpressedPayload = {
+  location_code: string;
+  location_type: string;
+};
+
+export const locationPageImpressed = (payload: LocationPageImpressedPayload) => {
+  window.heap?.track(HeapEvents.LocationPageImpressed, payload);
 };
