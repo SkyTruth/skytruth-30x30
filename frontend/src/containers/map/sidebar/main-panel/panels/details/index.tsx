@@ -182,7 +182,7 @@ const SidebarDetails: FCWithMessages = () => {
         <h1
           className={cn({
             'text-ellipsis font-black transition-all': true,
-            'min-h-[3rem] text-5xl': containerScroll === 0,
+            'min-h-[3rem] text-3xl lg:text-5xl': containerScroll === 0,
             'min-h-[1.75rem] text-xl': containerScroll > 0,
           })}
         >

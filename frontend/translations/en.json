@@ -28,6 +28,8 @@
   "containers": {
     "map-sidebar": {
       "close-layers": "Close layers",
+      "collapse-panel": "Collapse panel",
+      "expand-panel": "Expand panel",
       "map-layers": "Map Layers",
       "toggle-sidebar": "Toggle sidebar"
     },

@@ -1,0 +1,123 @@
+import { useState } from 'react';
+
+import { useTranslations } from 'next-intl';
+import { LuChevronDown, LuChevronLeft, LuChevronUp } from 'react-icons/lu';
+
+import { Button } from '@/components/ui/button';
+import Icon from '@/components/ui/icon';
+import { useSyncMapContentSettings } from '@/containers/map/sync-settings';
+import { cn } from '@/lib/classnames';
+import LayersIcon from '@/styles/icons/layers.svg';
+import { FCWithMessages } from '@/types';
+
+import LayersPanel from '../layers-panel';
+import MainPanel from '../main-panel/panels';
+
+const PANEL_SIZES = ['collapsed', 'split', 'expanded'] as const;
+type PanelSize = (typeof PANEL_SIZES)[number];
+
+const PANEL_HEIGHT_CLASSES: Record<PanelSize, string> = {
+  collapsed: '',
+  split: 'h-1/2',
+  expanded: 'h-[calc(100%_-_6rem)]',
+};
+
+type PanelView = 'main' | 'layers';
+
+const TOOLBAR_BUTTON_CLASSES = 'h-full border-0 !py-3 font-mono text-xs font-normal normal-case';
+
+/**
+ * Below the `lg` breakpoint, the panels stack under the map. The main panel and layers panel are
+ * displayed in the same section, and the toolbar resizes it.
+ */
+const MobilePanel: FCWithMessages = () => {
+  const t = useTranslations('containers.map-sidebar');
+
+  const [{ showDetails }] = useSyncMapContentSettings();
+
+  const [size, setSize] = useState<PanelSize>('split');
+  const [view, setView] = useState<PanelView>('main');
+
+  const sizeIndex = PANEL_SIZES.indexOf(size);
+  const isCollapsed = size === 'collapsed';
+
+  const toggleView = (toggledView: PanelView) => {
+    setView(view === toggledView ? 'main' : toggledView);
+    if (isCollapsed) setSize('split');
+  };
+
+  const viewButtons = [
+    { view: 'layers', icon: LayersIcon, label: t('map-layers'), closeLabel: t('close-layers') },
+  ] as const;
+
+  return (
+    <div
+      className={cn(
+        'flex shrink-0 flex-col overflow-hidden border-t border-black bg-white lg:hidden',
+        PANEL_HEIGHT_CLASSES[size],
+        { hidden: showDetails }
+      )}
+    >
+      <div className="flex h-10 shrink-0 items-stretch justify-between border-b border-black">
+        <div className="flex">
+          {viewButtons.map((button) => (
+            <Button
+              key={button.view}
+              type="button"
+              variant="white"
+              className={cn(TOOLBAR_BUTTON_CLASSES, 'border-r px-3')}
+              aria-pressed={view === button.view}
+              onClick={() => toggleView(button.view)}
+            >
+              {view === button.view ? (
+                <>
+                  <LuChevronLeft className="-ml-1 h-5 w-5" aria-hidden />
+                  <span className="pl-2">{button.closeLabel}</span>
+                </>
+              ) : (
+                <>
+                  <Icon icon={button.icon} className="h-4 w-4 pb-px" />
+                  <span className="pl-3">{button.label}</span>
+                </>
+              )}
+            </Button>
+          ))}
+        </div>
+        <div className="flex">
+          <Button
+            type="button"
+            variant="white"
+            className={cn(TOOLBAR_BUTTON_CLASSES, 'border-l px-2')}
+            disabled={sizeIndex === PANEL_SIZES.length - 1}
+            onClick={() => setSize(PANEL_SIZES[sizeIndex + 1])}
+          >
+            <LuChevronUp className="h-5 w-5" aria-hidden />
+            <span className="sr-only">{t('expand-panel')}</span>
+          </Button>
+          <Button
+            type="button"
+            variant="white"
+            className={cn(TOOLBAR_BUTTON_CLASSES, 'border-l px-2')}
+            disabled={sizeIndex === 0}
+            onClick={() => setSize(PANEL_SIZES[sizeIndex - 1])}
+          >
+            <LuChevronDown className="h-5 w-5" aria-hidden />
+            <span className="sr-only">{t('collapse-panel')}</span>
+          </Button>
+        </div>
+      </div>
+      <div className={cn('min-h-0 flex-grow', { hidden: isCollapsed || view !== 'main' })}>
+        <MainPanel />
+      </div>
+      {view === 'layers' && (
+        <div className={cn('min-h-0 flex-grow', { hidden: isCollapsed })}>
+          <LayersPanel />
+        </div>
+      )}
+    </div>
+  );
+};
+
+MobilePanel.messages = ['containers.map-sidebar', ...MainPanel.messages, ...LayersPanel.messages];
+
+export default MobilePanel;
