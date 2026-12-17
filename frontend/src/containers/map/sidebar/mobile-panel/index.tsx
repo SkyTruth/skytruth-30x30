@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 import { useTranslations } from 'next-intl';
 import { LuChevronDown, LuChevronLeft, LuChevronUp } from 'react-icons/lu';
@@ -27,6 +27,7 @@ const PANEL_HEIGHT_CLASSES: Record<PanelSize, string> = {
 type PanelView = 'main' | 'layers' | 'legend';
 
 const TOOLBAR_BUTTON_CLASSES = 'h-full border-0 !py-3 font-mono text-xs font-normal normal-case';
+const DISABLED_CLASSES = 'aria-disabled:cursor-default aria-disabled:opacity-50';
 
 /**
  * Below the `lg` breakpoint, the panels stack under the map. The main panel, layers panel, and
@@ -40,8 +41,13 @@ const MobilePanel: FCWithMessages = () => {
   const [size, setSize] = useState<PanelSize>('split');
   const [view, setView] = useState<PanelView>('main');
 
+  const viewIds = { main: useId(), layers: useId(), legend: useId() };
+
   const sizeIndex = PANEL_SIZES.indexOf(size);
   const isCollapsed = size === 'collapsed';
+  // aria-disabled rather than disabled, so the button keeps focus when it reaches the end
+  const canExpand = sizeIndex < PANEL_SIZES.length - 1;
+  const canCollapse = sizeIndex > 0;
 
   const toggleView = (toggledView: PanelView) => {
     setView(view === toggledView ? 'main' : toggledView);
@@ -54,7 +60,8 @@ const MobilePanel: FCWithMessages = () => {
   ] as const;
 
   return (
-    <div
+    <section
+      aria-label={t('map-panel')}
       className={cn(
         'flex shrink-0 flex-col overflow-hidden border-t border-black bg-white lg:hidden',
         PANEL_HEIGHT_CLASSES[size],
@@ -69,7 +76,8 @@ const MobilePanel: FCWithMessages = () => {
               type="button"
               variant="white"
               className={cn(TOOLBAR_BUTTON_CLASSES, 'border-r px-3')}
-              aria-pressed={view === button.view}
+              aria-expanded={view === button.view && !isCollapsed}
+              aria-controls={viewIds[button.view]}
               onClick={() => toggleView(button.view)}
             >
               {view === button.view ? (
@@ -90,9 +98,9 @@ const MobilePanel: FCWithMessages = () => {
           <Button
             type="button"
             variant="white"
-            className={cn(TOOLBAR_BUTTON_CLASSES, 'border-l px-2')}
-            disabled={sizeIndex === PANEL_SIZES.length - 1}
-            onClick={() => setSize(PANEL_SIZES[sizeIndex + 1])}
+            className={cn(TOOLBAR_BUTTON_CLASSES, DISABLED_CLASSES, 'border-l px-2')}
+            aria-disabled={!canExpand}
+            onClick={() => canExpand && setSize(PANEL_SIZES[sizeIndex + 1])}
           >
             <LuChevronUp className="h-5 w-5" aria-hidden />
             <span className="sr-only">{t('expand-panel')}</span>
@@ -100,29 +108,35 @@ const MobilePanel: FCWithMessages = () => {
           <Button
             type="button"
             variant="white"
-            className={cn(TOOLBAR_BUTTON_CLASSES, 'border-l px-2')}
-            disabled={sizeIndex === 0}
-            onClick={() => setSize(PANEL_SIZES[sizeIndex - 1])}
+            className={cn(TOOLBAR_BUTTON_CLASSES, DISABLED_CLASSES, 'border-l px-2')}
+            aria-disabled={!canCollapse}
+            onClick={() => canCollapse && setSize(PANEL_SIZES[sizeIndex - 1])}
           >
             <LuChevronDown className="h-5 w-5" aria-hidden />
             <span className="sr-only">{t('collapse-panel')}</span>
           </Button>
         </div>
       </div>
-      <div className={cn('min-h-0 flex-grow', { hidden: isCollapsed || view !== 'main' })}>
+      <div
+        id={viewIds.main}
+        className={cn('min-h-0 flex-grow', { hidden: isCollapsed || view !== 'main' })}
+      >
         <MainPanel />
       </div>
       {view === 'layers' && (
-        <div className={cn('min-h-0 flex-grow', { hidden: isCollapsed })}>
+        <div id={viewIds.layers} className={cn('min-h-0 flex-grow', { hidden: isCollapsed })}>
           <LayersPanel />
         </div>
       )}
       {view === 'legend' && (
-        <div className={cn('min-h-0 flex-grow overflow-y-auto', { hidden: isCollapsed })}>
+        <div
+          id={viewIds.legend}
+          className={cn('min-h-0 flex-grow overflow-y-auto', { hidden: isCollapsed })}
+        >
           <LayersLegend />
         </div>
       )}
-    </div>
+    </section>
   );
 };
 

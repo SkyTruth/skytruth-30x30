@@ -15,6 +15,7 @@ export const layersAtom = atom(false);
 export const screenshotOpenAtom = atom<boolean>(false);
 export const legendOpenAtom = atom<boolean>(true);
 export const legendReadyAtom = atom<boolean>(true);
+export const detailsTriggerAtom = atomWithReset<HTMLElement | null>(null);
 
 // ? Map state
 export const mapTypeAtom = atom<MapTypes>(MapTypes.ProgressTracker);
