@@ -28,8 +28,10 @@
   "containers": {
     "map-sidebar": {
       "close-layers": "Close layers",
+      "close-legend": "Close legend",
       "collapse-panel": "Collapse panel",
       "expand-panel": "Expand panel",
+      "legend": "Legend",
       "map-layers": "Map Layers",
       "toggle-sidebar": "Toggle sidebar"
     },

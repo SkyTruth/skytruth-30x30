@@ -5,9 +5,11 @@ import { LuChevronDown, LuChevronLeft, LuChevronUp } from 'react-icons/lu';
 
 import { Button } from '@/components/ui/button';
 import Icon from '@/components/ui/icon';
+import LayersLegend from '@/containers/map/content/map/layers-toolbox/legend';
 import { useSyncMapContentSettings } from '@/containers/map/sync-settings';
 import { cn } from '@/lib/classnames';
 import LayersIcon from '@/styles/icons/layers.svg';
+import LegendIcon from '@/styles/icons/legend.svg';
 import { FCWithMessages } from '@/types';
 
 import LayersPanel from '../layers-panel';
@@ -22,13 +24,13 @@ const PANEL_HEIGHT_CLASSES: Record<PanelSize, string> = {
   expanded: 'h-[calc(100%_-_6rem)]',
 };
 
-type PanelView = 'main' | 'layers';
+type PanelView = 'main' | 'layers' | 'legend';
 
 const TOOLBAR_BUTTON_CLASSES = 'h-full border-0 !py-3 font-mono text-xs font-normal normal-case';
 
 /**
- * Below the `lg` breakpoint, the panels stack under the map. The main panel and layers panel are
- * displayed in the same section, and the toolbar resizes it.
+ * Below the `lg` breakpoint, the panels stack under the map. The main panel, layers panel, and
+ * legend are displayed in the same section, and the toolbar resizes it.
  */
 const MobilePanel: FCWithMessages = () => {
   const t = useTranslations('containers.map-sidebar');
@@ -48,6 +50,7 @@ const MobilePanel: FCWithMessages = () => {
 
   const viewButtons = [
     { view: 'layers', icon: LayersIcon, label: t('map-layers'), closeLabel: t('close-layers') },
+    { view: 'legend', icon: LegendIcon, label: t('legend'), closeLabel: t('close-legend') },
   ] as const;
 
   return (
@@ -114,10 +117,20 @@ const MobilePanel: FCWithMessages = () => {
           <LayersPanel />
         </div>
       )}
+      {view === 'legend' && (
+        <div className={cn('min-h-0 flex-grow overflow-y-auto', { hidden: isCollapsed })}>
+          <LayersLegend />
+        </div>
+      )}
     </div>
   );
 };
 
-MobilePanel.messages = ['containers.map-sidebar', ...MainPanel.messages, ...LayersPanel.messages];
+MobilePanel.messages = [
+  'containers.map-sidebar',
+  ...MainPanel.messages,
+  ...LayersPanel.messages,
+  ...LayersLegend.messages,
+];
 
 export default MobilePanel;
