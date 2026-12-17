@@ -13,9 +13,9 @@ import { drawStateAtom, modellingAtom } from '@/containers/map/store';
 import { useSyncMapContentSettings } from '@/containers/map/sync-settings';
 import { useFeatureFlag } from '@/hooks/use-feature-flag';
 import useLocationName from '@/hooks/use-location-name';
+import useSeaCodes from '@/hooks/use-sea-codes';
 import { cn } from '@/lib/classnames';
 import { FCWithMessages } from '@/types';
-import { useGetLocations } from '@/types/generated/location';
 import {
   getGetProtectionCoverageStatsQueryOptions,
   useGetProtectionCoverageStats,
@@ -205,29 +205,7 @@ const ModellingWidget: FCWithMessages = () => {
   // total. Queried separately because the coverage stats above may have no row for a sea.
   const locationCodes = (modellingData?.locations_area || []).map(({ code }) => code);
 
-  const { data: seaCodes } = useGetLocations<Set<string>>(
-    {
-      locale,
-      // @ts-ignore
-      fields: ['code'],
-      filters: {
-        code: {
-          $in: locationCodes,
-        },
-        type: {
-          $eq: 'sea',
-        },
-      },
-      'pagination[limit]': locationCodes.length,
-    },
-    {
-      query: {
-        enabled: locationCodes.length > 0,
-        select: ({ data }) => new Set(data.map(({ code }) => code)),
-        placeholderData: { data: [] },
-      },
-    }
-  );
+  const { data: seaCodes } = useSeaCodes(locationCodes);
 
   const nationalLevelContributions = useMemo(
     () =>

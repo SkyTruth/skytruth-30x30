@@ -8,7 +8,7 @@ import { useAtomValue, useAtom } from 'jotai';
 import { useResetAtom } from 'jotai/utils';
 import { useTranslations } from 'next-intl';
 
-import { layersImpressed } from '@/components/analytics/heap';
+import { layersImpressed, locationPageImpressed } from '@/components/analytics/heap';
 import Head from '@/components/head';
 import Header from '@/components/header';
 import MobileDisclaimerDialogStatic from '@/components/mobile-disclaimer-dialog';
@@ -106,6 +106,11 @@ const MapLayout: FCWithMessages<PropsWithChildren<MapLayoutProps>> = ({
   useEffect(() => {
     return () => debouncedLayersImpressed.cancel();
   }, [debouncedLayersImpressed]);
+
+  useEffect(() => {
+    if (type !== MapTypes.ProgressTracker || !location?.code) return;
+    locationPageImpressed({ location_code: location.code, location_type: location.type });
+  }, [type, location?.code, location?.type]);
 
   return (
     <>

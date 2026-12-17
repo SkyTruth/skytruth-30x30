@@ -50,9 +50,10 @@ const StatCard: FC<StatCardProps> = ({
         action: CustomRegionActions.Add,
         country: code,
         custom_region: [...newLocs],
+        region_type: customRegionType,
       });
     },
-    [setCustomRegionLocations, customRegionLocations]
+    [setCustomRegionLocations, customRegionLocations, customRegionType]
   );
 
   const handleRemoveFromCustomRegion = useCallback(
@@ -64,9 +65,10 @@ const StatCard: FC<StatCardProps> = ({
         action: CustomRegionActions.Remove,
         country: code,
         custom_region: [...newLocs],
+        region_type: customRegionType,
       });
     },
-    [setCustomRegionLocations, customRegionLocations]
+    [setCustomRegionLocations, customRegionLocations, customRegionType]
   );
 
   const isLocatonInCustomRegion = customRegionLocations?.has(iso);
@@ -125,6 +127,7 @@ const StatCard: FC<StatCardProps> = ({
       <button
         type="button"
         className="block w-full border border-black px-4 py-2.5 text-center font-mono text-xs"
+        data-heap="popup-open-insights"
         onClick={() => handleLocationSelected(iso)}
       >
         {t(POPUP_BUTTON_CONTENT_BY_SOURCE[source?.['id']])}
