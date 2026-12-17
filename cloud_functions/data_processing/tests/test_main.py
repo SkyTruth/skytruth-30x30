@@ -766,7 +766,7 @@ def test_climate_resilient_coral_tiles_load_the_folder_they_were_written_to(patc
     assert updated["gcs_dir"] == main.CONSERVATION_BUILDER_HABITAT_TILES_DIR_PATTERN.format(
         habitat=generated["habitat"]
     )
-    assert updated["table_name"] == "climate_resilient_corals_minus_pa"
+    assert updated["table_name"] == "climate_resilient_corals_minus_pa_v2"
 
 
 # Non-invoking / generic flows

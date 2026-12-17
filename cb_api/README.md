@@ -84,10 +84,8 @@ A marine habitat gives one entry per location. `terrestrial-habitats` lists only
 the drawn area adds in each location.
 
 The terrestrial habitats come from the Jung et al. (2020) ~100 m habitat raster
-(`data.terrestrial_habitats_minus_pa`), mangroves from the Global Mangrove Watch ~30 m
-extent raster (`data.mangroves_minus_pa`), and climate-resilient and other corals from the
-WCS MERMAID ~250 m reef raster (`data.climate_resilient_corals_minus_pa`, one table holding
-both classes). All need the `postgis_raster` extension. A pixel
+(`data.terrestrial_habitats_minus_pa`), and mangroves from the Global Mangrove Watch ~30 m
+extent raster (`data.mangroves_minus_pa`). Both need the `postgis_raster` extension. A pixel
 counts when its centre is inside the drawn area, so small drawings are approximate. The
 "Other" terrestrial class is left out, as it is in the progress tracker.
 
