@@ -104,7 +104,7 @@ const DrawControls: FCWithMessages = () => {
           setCustomAreaError(
             limitError ? getLimitMessage(limitError) : t('invalid-geometry-for-stats')
           );
-        } else if (!modellingState.active) {
+        } else {
           setModellingCustomLayerId(layer.id);
         }
       })();

@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 from shapely.ops import unary_union
 
-from src.core.commons import add_tolerance_suffix, load_iho_regions
+from src.core.commons import MEDI_MRGID, add_tolerance_suffix, load_iho_regions
 from src.core.params import (
     BUCKET,
     EEZ_FILE_NAME,
@@ -209,7 +209,9 @@ def generate_locations_table(
 
     # Adding bounds based on existing min/max coordinates
     iho_sea_areas["marine_bounds"] = (
-        iho_sea_areas[["min_X", "min_Y", "max_X", "max_Y"]].astype(str).agg(",".join, axis=1)
+        iho_sea_areas[["min_X", "min_Y", "max_X", "max_Y"]]
+        .astype(float)
+        .apply(round_to_list, axis=1)
     )
 
     # Adding None for terrestrial bounds
@@ -217,6 +219,16 @@ def generate_locations_table(
 
     # Adding empty strings for translations
     iho_sea_areas[["name_es", "name_fr", "name_pt"]] = ""
+
+    # The Mediterranean Region row is stitched from its member seas; record that
+    # relation the same way sovereign/territory groups are recorded
+    medi_members = [str(mrgid) for mrgid in MEDI_MRGID]
+    iho_sea_areas["groups"] = iho_sea_areas["code"].apply(
+        lambda code: ["MEDI"] if code in medi_members else None
+    )
+    iho_sea_areas["members"] = iho_sea_areas["code"].apply(
+        lambda code: medi_members if code == "MEDI" else None
+    )
 
     # Put it all together
     locs = (
@@ -244,6 +256,8 @@ def generate_locations_table(
                     "name_es",
                     "name_fr",
                     "name_pt",
+                    "groups",
+                    "members",
                 ]
             ],
         ],

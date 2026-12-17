@@ -7,12 +7,13 @@ import { modellingAtom } from '@/containers/map/store';
 import { useSyncMapContentSettings } from '@/containers/map/sync-settings';
 import { useFeatureFlag } from '@/hooks/use-feature-flag';
 import { useFhpAnalysis } from '@/hooks/use-modelling-stat';
+import useSeaCodes from '@/hooks/use-sea-codes';
 import { Contribution, GLOBAL_CODE, buildContributions } from '@/lib/utils/modelling-contributions';
-import { useGetLocations } from '@/types/generated/location';
 import { useGetProtectionCoverageStats } from '@/types/generated/protection-coverage-stat';
 import { Location, ProtectionCoverageStat } from '@/types/generated/strapi.schemas';
 
-const HIGH_SEAS_TYPE = 'highseas';
+// Areas Beyond National Jurisdiction (ABNJ, the high seas) and seas sit with regions
+const REGIONAL_TYPES = new Set(['highseas', 'sea']);
 
 export type SectionStats = {
   code: string;
@@ -75,7 +76,7 @@ const useCoverageContributions = () => {
           ],
         },
       },
-      'pagination[limit]': locationCodes.length + 1,
+      'pagination[pageSize]': locationCodes.length + 1,
       // @ts-ignore
       fields: ['protected_area', 'total_area'],
     },
@@ -89,29 +90,7 @@ const useCoverageContributions = () => {
   );
 
   // Exclude seas from the contributions because they overlap national waters
-  const { data: seaCodes } = useGetLocations<Set<string>>(
-    {
-      locale,
-      // @ts-ignore
-      fields: ['code'],
-      filters: {
-        code: {
-          $in: locationCodes,
-        },
-        type: {
-          $eq: 'sea',
-        },
-      },
-      'pagination[limit]': locationCodes.length,
-    },
-    {
-      query: {
-        enabled: locationCodes.length > 0,
-        select: ({ data }) => new Set(data.map(({ code }) => code)),
-        placeholderData: { data: [] },
-      },
-    }
-  );
+  const { data: seaCodes } = useSeaCodes(locationCodes);
 
   const { countries, regionsAndSeas, global } = useMemo(() => {
     const locationByCode = new Map(
@@ -147,10 +126,9 @@ const useCoverageContributions = () => {
       .filter((code) => (isIhoActive || !seaCodes.has(code)) && coverageByCode.has(code))
       .map((code) => toSectionStats(code));
 
-    // Regions and Seas includes Areas Beyond National Jurisdiction (ABNJ, the high seas)
-    const isHighSeas = ({ location }: SectionStats) => location?.type === HIGH_SEAS_TYPE;
-    const countries = locations.filter((stats) => !isHighSeas(stats));
-    const regionsAndSeas = locations.filter(isHighSeas);
+    const isRegional = ({ location }: SectionStats) => REGIONAL_TYPES.has(location?.type);
+    const countries = locations.filter((stats) => !isRegional(stats));
+    const regionsAndSeas = locations.filter(isRegional);
 
     const global =
       locations.length > 0 && coverageByCode.has(GLOBAL_CODE) ? toSectionStats(GLOBAL_CODE) : null;

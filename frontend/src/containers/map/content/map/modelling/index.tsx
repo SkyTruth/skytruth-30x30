@@ -1,4 +1,4 @@
-import { FC, useEffect } from 'react';
+import { FC, useEffect, useMemo } from 'react';
 
 import { useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
@@ -10,6 +10,7 @@ import { useSyncMapContentSettings } from '@/containers/map/sync-settings';
 import { useFeatureFlag } from '@/hooks/use-feature-flag';
 import useModellingFeature from '@/hooks/use-modelling-feature';
 import { useFhpAnalysis } from '@/hooks/use-modelling-stat';
+import useSeaCodes from '@/hooks/use-sea-codes';
 import { CB_API_FLAG, fetchModelling, getModellingQueryKey } from '@/lib/utils/fetch-modelling';
 import { getModellingLimitError, getModellingLimitMessage } from '@/lib/utils/modelling-limits';
 
@@ -67,31 +68,53 @@ const Modelling: FC = () => {
   const hasLocations =
     data?.locations_area?.length > 0 || fhpAnalysis.data?.locations_area?.length > 0;
 
+  const isStatsReady = isSuccess && !isFetching && !fhpAnalysis.isFetching;
+
+  const locationCodes = useMemo(
+    () => data?.locations_area?.map(({ code }) => code) ?? [],
+    [data?.locations_area]
+  );
+  const { data: seaCodes, isFetching: isFetchingSeaCodes } = useSeaCodes(locationCodes);
+
   useEffect(() => {
     if (isFetching || fhpAnalysis.isFetching) {
       setModellingState((prevState) => ({ ...prevState, status: 'running' }));
     } else if (isSuccess) {
       if (hasLocations) {
         setModellingState((prevState) => ({ ...prevState, status: 'success', data }));
-        conservationStatsImpressed({
-          countries: data.locations_area.flatMap((loc) => loc.code),
-          environment: tab,
-          area: data.total_area,
-        });
       } else {
         setModellingState((prevState) => ({
           ...prevState,
           status: 'error',
           errorMessage: 'no-intersection-error',
         }));
-
-        conservationStatsImpressed({
-          countries: [],
-          environment: tab,
-        });
       }
     }
   }, [setModellingState, isFetching, isSuccess, data, tab, fhpAnalysis.isFetching, hasLocations]);
+
+  useEffect(() => {
+    if (!isStatsReady || isFetchingSeaCodes) return;
+
+    if (!hasLocations) {
+      conservationStatsImpressed({ countries: [], seas: [], environment: tab });
+      return;
+    }
+
+    conservationStatsImpressed({
+      countries: locationCodes.filter((code) => !seaCodes.has(code)),
+      seas: locationCodes.filter((code) => seaCodes.has(code)),
+      environment: tab,
+      area: data.total_area,
+    });
+  }, [
+    isStatsReady,
+    isFetchingSeaCodes,
+    hasLocations,
+    locationCodes,
+    seaCodes,
+    tab,
+    data?.total_area,
+  ]);
 
   return null;
 };
