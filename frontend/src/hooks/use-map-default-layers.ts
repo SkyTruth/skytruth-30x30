@@ -124,10 +124,18 @@ export default function useMapDefaultLayers({
       const defaultLayers = getDefaultLayersForTab(tab);
       setMapLayers((activeLayers) => {
         const keptLayers = activeLayers.filter((slug) => layersToKeep.includes(slug));
-        return [...keptLayers, ...defaultLayers.filter((slug) => !keptLayers.includes(slug))];
+        return [...new Set([...boundaryLayerSlugs, ...keptLayers, ...defaultLayers])];
       });
     }
-  }, [tab, previousTab, layersToKeep, defaultLayerSlugs, setMapLayers, getDefaultLayersForTab]);
+  }, [
+    tab,
+    previousTab,
+    layersToKeep,
+    boundaryLayerSlugs,
+    defaultLayerSlugs,
+    setMapLayers,
+    getDefaultLayersForTab,
+  ]);
 
   // Puts the location's boundary layers on top once a newly navigated-to location has loaded
   useEffect(() => {
