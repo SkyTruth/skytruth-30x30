@@ -27,7 +27,7 @@ TERRESTRIAL_HABITATS = RasterHabitats(
 
 MANGROVES = RasterHabitats("mangroves_minus_pa", {1: "mangroves"})
 
-CORALS_TABLE = "climate_resilient_corals_minus_pa"
+CORALS_TABLE = "climate_resilient_corals_minus_pa_v2"
 CLIMATE_RESILIENT_CORALS = RasterHabitats(CORALS_TABLE, {1: "climate-resilient-corals"})
 OTHER_CORALS = RasterHabitats(CORALS_TABLE, {0: "other-corals"})
 
