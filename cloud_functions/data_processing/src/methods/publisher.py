@@ -742,7 +742,7 @@ def dispatch_publisher(
 
         case "update_climate_resilient_corals_minus_pa":
             update_cb_raster(
-                table_name="climate_resilient_corals_minus_pa",
+                table_name="climate_resilient_corals_minus_pa_v2",
                 gcs_dir=CONSERVATION_BUILDER_HABITAT_TILES_DIR_PATTERN.format(
                     habitat="climate-resilient-corals"
                 ),
