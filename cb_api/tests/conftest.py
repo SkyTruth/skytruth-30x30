@@ -100,13 +100,7 @@ def raster_habitats(postgis: Engine) -> Iterator[Engine]:
                     CREATE TABLE data.{table} (
                         id serial PRIMARY KEY,
                         location text,
-                        rast raster,
-                        class_values smallint[],
-                        class_counts integer[],
-                        pixel_area_km2 double precision GENERATED ALWAYS AS (
-                            ST_Area(ST_Envelope(rast)::geography) / 1e6
-                            / (ST_Width(rast) * ST_Height(rast))
-                        ) STORED
+                        rast raster
                     )
                     """
                 )
@@ -141,18 +135,6 @@ def raster_habitats(postgis: Engine) -> Iterator[Engine]:
                 """
             )
         )
-        for table in RASTER_TABLES:
-            conn.execute(
-                text(
-                    f"""
-                    UPDATE data.{table}
-                    SET (class_values, class_counts) = (
-                        SELECT array_agg(value ORDER BY value), array_agg(count ORDER BY value)
-                        FROM ST_ValueCount(rast, 1, true)
-                    )
-                    """
-                )
-            )
 
     try:
         yield postgis

@@ -5,7 +5,6 @@ The `raster_habitats` fixture in tests/conftest.py describes the tiles these tes
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
 from src.errors import BadRequestError
@@ -77,30 +76,6 @@ def test_only_pixels_centred_inside_the_drawing_count(raster_habitats: Engine):
     habitats = by_habitat(result)
     assert habitats["forest"]["AAA"] == pytest.approx(result["total_area"], rel=0.01)
     assert "savanna" not in habitats
-
-
-def test_a_tile_inside_the_drawing_is_totalled_from_its_stored_counts(raster_habitats: Engine):
-    """With the stored count halved, the drawing covering the whole tile reports half
-    the mangroves of one that cuts it."""
-    with raster_habitats.begin() as conn:
-        conn.execute(text(f"UPDATE data.{MANGROVES.table} SET class_counts = ARRAY[20]"))
-
-    inside = get_raster_habitats_stats(raster_habitats, box(0, 0, 1, 1), MANGROVES)
-    edge = get_raster_habitats_stats(raster_habitats, box(0, 0, 0.95, 1), MANGROVES)
-
-    stored = by_habitat(inside)["mangroves"]["AAA"]
-    counted = by_habitat(edge)["mangroves"]["AAA"]
-    assert stored == pytest.approx(0.5 * counted)
-
-
-def test_stored_counts_match_the_counted_pixels(raster_habitats: Engine):
-    """The first drawing covers AAA's tile, the second stops just short of its east edge
-    but past every pixel center."""
-    stored = by_habitat(stats(raster_habitats, box(-1, -1, 1, 2)))
-    counted = by_habitat(stats(raster_habitats, box(-1, -1, 0.999, 2)))
-
-    assert stored["forest"]["AAA"] == pytest.approx(counted["forest"]["AAA"])
-    assert stored["savanna"]["AAA"] == pytest.approx(counted["savanna"]["AAA"])
 
 
 def test_an_area_touching_no_habitat_lists_no_locations(raster_habitats: Engine):

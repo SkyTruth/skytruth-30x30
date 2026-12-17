@@ -51,9 +51,6 @@ def get_raster_habitats_stats(
     A pixel counts when its centre falls inside the drawn area. Its area is taken from
     its tile's footprint on the ellipsoid, divided evenly between the tile's pixels.
 
-    Tiles inside the drawn area use their stored class counts. Tiles on its edge are
-    clipped and counted.
-
     Parameters
     ----------
     engine : sqlalchemy.engine.base.Engine
@@ -71,41 +68,14 @@ def get_raster_habitats_stats(
             f"""
                 WITH
                     {USER_DATA_CTES},
-                    tiles AS MATERIALIZED (
-                        SELECT
-                            location,
-                            rast,
-                            class_values,
-                            class_counts,
-                            pixel_area_km2,
-                            ST_Covers(user_data_stats.geom, ST_ConvexHull(rast)) AS inside
-                        FROM
-                            data.{habitats.table},
-                            user_data_stats
-                        WHERE
-                            ST_Intersects(ST_ConvexHull(rast), user_data_stats.geom)
-                            -- A tile the drawing only touches along an edge would be
-                            -- clipped to a line, which counts every pixel on it
-                            AND NOT ST_Touches(ST_ConvexHull(rast), user_data_stats.geom)
-                    ),
                     stats AS (
                         SELECT
                             location,
-                            stored.value,
-                            stored.count * pixel_area_km2 AS portion_area_km2
-                        FROM
-                            tiles,
-                            LATERAL unnest(class_values, class_counts) AS stored(value, count)
-                        WHERE
-                            inside
-                            AND stored.value = ANY(:classes)
-                        UNION ALL
-                        SELECT
-                            location,
                             vc.value,
-                            vc.count * pixel_area_km2 AS portion_area_km2
+                            vc.count * ST_Area(ST_Envelope(rast)::geography) / 1e6
+                                / (ST_Width(rast) * ST_Height(rast)) AS portion_area_km2
                         FROM
-                            tiles,
+                            data.{habitats.table},
                             user_data_stats,
                             LATERAL ST_ValueCount(
                                 ST_Clip(rast, ST_CollectionExtract(
@@ -113,7 +83,10 @@ def get_raster_habitats_stats(
                                 )), 1, true
                             ) AS vc
                         WHERE
-                            NOT inside
+                            ST_Intersects(ST_ConvexHull(rast), user_data_stats.geom)
+                            -- A tile the drawing only touches along an edge would be
+                            -- clipped to a line, which counts every pixel on it
+                            AND NOT ST_Touches(ST_ConvexHull(rast), user_data_stats.geom)
                             AND vc.value = ANY(:classes)
                     )
                 SELECT
