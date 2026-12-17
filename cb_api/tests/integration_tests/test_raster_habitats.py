@@ -9,12 +9,7 @@ from sqlalchemy.engine import Engine
 
 from src.errors import BadRequestError
 from src.main import app, get_engine
-from src.services.constants import (
-    CLIMATE_RESILIENT_CORALS,
-    MANGROVES,
-    OTHER_CORALS,
-    TERRESTRIAL_HABITATS,
-)
+from src.services.constants import MANGROVES, TERRESTRIAL_HABITATS
 from src.services.raster import get_raster_habitats_stats
 from tests.integration_tests.helpers import (
     MAX_DEGREE_CELL_AT_50N_KM2,
@@ -108,25 +103,6 @@ def test_mangroves_are_read_from_their_own_raster(raster_habitats: Engine):
     assert habitats["mangroves"]["AAA"] == pytest.approx(0.4 * result["total_area"], rel=0.01)
 
 
-@pytest.mark.parametrize(
-    ("habitats", "name", "share"),
-    [
-        (CLIMATE_RESILIENT_CORALS, "climate-resilient-corals", 0.3),
-        (OTHER_CORALS, "other-corals", 0.5),
-    ],
-)
-def test_each_coral_class_is_read_from_the_shared_raster(
-    raster_habitats: Engine, habitats, name: str, share: float
-):
-    """Both coral classes are in one table, so each reports only its own pixel value.
-    Other corals are pixel value 0, which counts as habitat rather than nodata."""
-    result = get_raster_habitats_stats(raster_habitats, box(0, 0, 1, 1), habitats)
-
-    by_name = by_habitat(result)
-    assert list(by_name) == [name]
-    assert by_name[name]["AAA"] == pytest.approx(share * result["total_area"], rel=0.01)
-
-
 def post_habitats(engine: Engine, habitat: str) -> dict:
     app.dependency_overrides[get_engine] = lambda: engine
     try:
@@ -146,8 +122,3 @@ def test_the_route_reads_the_terrestrial_raster_table(raster_habitats: Engine):
 
 def test_the_route_reads_the_mangrove_raster_table(raster_habitats: Engine):
     assert list(post_habitats(raster_habitats, "mangroves")) == ["mangroves"]
-
-
-@pytest.mark.parametrize("habitat", ["climate-resilient-corals", "other-corals"])
-def test_the_route_reads_the_coral_raster_table(raster_habitats: Engine, habitat: str):
-    assert list(post_habitats(raster_habitats, habitat)) == [habitat]

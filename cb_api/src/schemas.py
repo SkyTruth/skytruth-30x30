@@ -2,13 +2,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, Field, field_validator
 
-from src.services.constants import (
-    CLIMATE_RESILIENT_CORALS,
-    MANGROVES,
-    OTHER_CORALS,
-    TERRESTRIAL_HABITATS,
-    RasterHabitats,
-)
+from src.services.constants import MANGROVES, TERRESTRIAL_HABITATS, RasterHabitats
 from src.services.vector import AnalysisTable
 
 
@@ -51,8 +45,6 @@ class Habitat(StrEnum):
         """The raster table of a habitat read from one, or None for a vector habitat."""
         return {
             Habitat.MANGROVES: MANGROVES,
-            Habitat.CLIMATE_RESILIENT_CORALS: CLIMATE_RESILIENT_CORALS,
-            Habitat.OTHER_CORALS: OTHER_CORALS,
             Habitat.TERRESTRIAL_HABITATS: TERRESTRIAL_HABITATS,
         }.get(self)
 
