@@ -1,3 +1,8 @@
+import { useState } from 'react';
+
+import { createPortal } from 'react-dom';
+import { useControl } from 'react-map-gl';
+
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { useTranslations } from 'next-intl';
 import { LuChevronDown } from 'react-icons/lu';
@@ -17,18 +22,23 @@ const LayersToolbox: FCWithMessages = () => {
   const [open, setOpen] = useAtom(legendOpenAtom);
   const setLegendReady = useSetAtom(legendReadyAtom);
 
-  return (
-    <div
-      className="absolute bottom-0 right-0 z-20 bg-red"
-      data-screenshot="legend"
-      data-map-overlay-panel
-    >
+  const [controlEl] = useState(() => {
+    const el = document.createElement('div');
+    el.className = 'mapboxgl-ctrl legend-ctrl';
+    return el;
+  });
+  useControl(() => ({ onAdd: () => controlEl, onRemove: () => controlEl.remove() }), {
+    position: 'bottom-right',
+  });
+
+  return createPortal(
+    <div data-screenshot="legend" data-map-overlay-panel>
       <div className="relative">
-        <Collapsible className="relative bg-red" open={open} onOpenChange={setOpen}>
+        <Collapsible className="flex flex-col items-end" open={open} onOpenChange={setOpen}>
           {!screenshotOpen && (
             <CollapsibleTrigger
               data-map-overlay-panel
-              className="absolute right-0 top-0 -translate-y-full border border-b-0 border-black bg-white"
+              className="border border-b-0 border-black bg-white"
             >
               {open && <LuChevronDown className="mx-2 my-px h-5 w-5" aria-hidden />}
               {!open && (
@@ -43,13 +53,14 @@ const LayersToolbox: FCWithMessages = () => {
             onExpandEnd={() => setLegendReady(true)}
             className="border-l border-t border-black bg-white fill-mode-none data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down"
           >
-            <div className="relative h-full max-h-[calc(100vh-200px)] w-[400px] overflow-y-auto border">
+            <div className="relative max-h-[calc(100vh-240px)] w-[400px] overflow-y-auto border">
               <LayersLegend />
             </div>
           </CollapsibleContent>
         </Collapsible>
       </div>
-    </div>
+    </div>,
+    controlEl
   );
 };
 
