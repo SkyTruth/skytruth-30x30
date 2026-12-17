@@ -21,7 +21,7 @@ type PanelSize = (typeof PANEL_SIZES)[number];
 const PANEL_HEIGHT_CLASSES: Record<PanelSize, string> = {
   collapsed: '',
   split: 'h-1/2',
-  expanded: 'h-[calc(100%_-_6rem)]',
+  expanded: 'h-[calc(100%_-_8rem)]',
 };
 
 type PanelView = 'main' | 'layers' | 'legend';
