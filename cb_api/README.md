@@ -91,6 +91,10 @@ both classes). All need the `postgis_raster` extension. A pixel
 counts when its centre is inside the drawn area, so small drawings are approximate. The
 "Other" terrestrial class is left out, as it is in the progress tracker.
 
+Each tile stores its pixel count per class (`class_values`, `class_counts`) and its pixel
+area (`pixel_area_km2`). Tiles inside the drawn area use these, so only tiles on its edge are
+counted pixel by pixel.
+
 ## Limits and errors
 
 Every analysis endpoint checks the drawn shape before querying:
