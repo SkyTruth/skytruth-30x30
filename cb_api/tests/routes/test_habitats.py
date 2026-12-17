@@ -3,7 +3,12 @@
 import pytest
 
 from src.schemas import Habitat
-from src.services.constants import MANGROVES, TERRESTRIAL_HABITATS
+from src.services.constants import (
+    CLIMATE_RESILIENT_CORALS,
+    MANGROVES,
+    OTHER_CORALS,
+    TERRESTRIAL_HABITATS,
+)
 from src.services.vector import AnalysisTable
 from tests.routes.helpers import ENGINE, HABITATS_STATS, POLYGON, RouteTestClient
 
@@ -47,7 +52,12 @@ def test_the_vector_habitats_read_distinct_tables():
 
 @pytest.mark.parametrize(
     ("habitat", "raster"),
-    [("terrestrial-habitats", TERRESTRIAL_HABITATS), ("mangroves", MANGROVES)],
+    [
+        ("terrestrial-habitats", TERRESTRIAL_HABITATS),
+        ("mangroves", MANGROVES),
+        ("climate-resilient-corals", CLIMATE_RESILIENT_CORALS),
+        ("other-corals", OTHER_CORALS),
+    ],
 )
 def test_each_raster_habitat_returns_the_stats_of_its_raster(
     api: RouteTestClient, habitat: str, raster
@@ -59,10 +69,14 @@ def test_each_raster_habitat_returns_the_stats_of_its_raster(
     assert api.calls == [(ENGINE, POLYGON, raster)]
 
 
-def test_the_raster_habitats_read_distinct_tables():
-    tables = {habitat.raster.table for habitat in RASTER_HABITATS}
+def test_no_two_raster_habitats_report_the_same_pixels():
+    pixels = [
+        (habitat.raster.table, value)
+        for habitat in RASTER_HABITATS
+        for value in habitat.raster.classes
+    ]
 
-    assert len(tables) == len(RASTER_HABITATS)
+    assert len(set(pixels)) == len(pixels)
 
 
 def test_other_is_not_reported():

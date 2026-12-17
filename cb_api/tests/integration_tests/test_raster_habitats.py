@@ -5,11 +5,17 @@ The `raster_habitats` fixture in tests/conftest.py describes the tiles these tes
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
 from src.errors import BadRequestError
 from src.main import app, get_engine
-from src.services.constants import MANGROVES, TERRESTRIAL_HABITATS
+from src.services.constants import (
+    CLIMATE_RESILIENT_CORALS,
+    MANGROVES,
+    OTHER_CORALS,
+    TERRESTRIAL_HABITATS,
+)
 from src.services.raster import get_raster_habitats_stats
 from tests.integration_tests.helpers import (
     MAX_DEGREE_CELL_AT_50N_KM2,
@@ -78,6 +84,30 @@ def test_only_pixels_centred_inside_the_drawing_count(raster_habitats: Engine):
     assert "savanna" not in habitats
 
 
+def test_a_tile_inside_the_drawing_is_totalled_from_its_stored_counts(raster_habitats: Engine):
+    """With the stored count halved, the drawing covering the whole tile reports half
+    the mangroves of one that cuts it."""
+    with raster_habitats.begin() as conn:
+        conn.execute(text(f"UPDATE data.{MANGROVES.table} SET class_counts = ARRAY[20]"))
+
+    inside = get_raster_habitats_stats(raster_habitats, box(0, 0, 1, 1), MANGROVES)
+    edge = get_raster_habitats_stats(raster_habitats, box(0, 0, 0.95, 1), MANGROVES)
+
+    stored = by_habitat(inside)["mangroves"]["AAA"]
+    counted = by_habitat(edge)["mangroves"]["AAA"]
+    assert stored == pytest.approx(0.5 * counted)
+
+
+def test_stored_counts_match_the_counted_pixels(raster_habitats: Engine):
+    """The first drawing covers AAA's tile, the second stops just short of its east edge
+    but past every pixel center."""
+    stored = by_habitat(stats(raster_habitats, box(-1, -1, 1, 2)))
+    counted = by_habitat(stats(raster_habitats, box(-1, -1, 0.999, 2)))
+
+    assert stored["forest"]["AAA"] == pytest.approx(counted["forest"]["AAA"])
+    assert stored["savanna"]["AAA"] == pytest.approx(counted["savanna"]["AAA"])
+
+
 def test_an_area_touching_no_habitat_lists_no_locations(raster_habitats: Engine):
     result = stats(raster_habitats, box(50, 50, 51, 51))
 
@@ -103,6 +133,25 @@ def test_mangroves_are_read_from_their_own_raster(raster_habitats: Engine):
     assert habitats["mangroves"]["AAA"] == pytest.approx(0.4 * result["total_area"], rel=0.01)
 
 
+@pytest.mark.parametrize(
+    ("habitats", "name", "share"),
+    [
+        (CLIMATE_RESILIENT_CORALS, "climate-resilient-corals", 0.3),
+        (OTHER_CORALS, "other-corals", 0.5),
+    ],
+)
+def test_each_coral_class_is_read_from_the_shared_raster(
+    raster_habitats: Engine, habitats, name: str, share: float
+):
+    """Both coral classes are in one table, so each reports only its own pixel value.
+    Other corals are pixel value 0, which counts as habitat rather than nodata."""
+    result = get_raster_habitats_stats(raster_habitats, box(0, 0, 1, 1), habitats)
+
+    by_name = by_habitat(result)
+    assert list(by_name) == [name]
+    assert by_name[name]["AAA"] == pytest.approx(share * result["total_area"], rel=0.01)
+
+
 def post_habitats(engine: Engine, habitat: str) -> dict:
     app.dependency_overrides[get_engine] = lambda: engine
     try:
@@ -122,3 +171,8 @@ def test_the_route_reads_the_terrestrial_raster_table(raster_habitats: Engine):
 
 def test_the_route_reads_the_mangrove_raster_table(raster_habitats: Engine):
     assert list(post_habitats(raster_habitats, "mangroves")) == ["mangroves"]
+
+
+@pytest.mark.parametrize("habitat", ["climate-resilient-corals", "other-corals"])
+def test_the_route_reads_the_coral_raster_table(raster_habitats: Engine, habitat: str):
+    assert list(post_habitats(raster_habitats, habitat)) == [habitat]
