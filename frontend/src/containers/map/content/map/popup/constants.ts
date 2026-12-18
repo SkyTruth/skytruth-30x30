@@ -48,14 +48,6 @@ export const POPUP_ICON_BY_SOURCE = {
   'terrestrial-regions': Mountain as IconProps['icon'],
 };
 
-export const POPUP_BUTTON_CONTENT_BY_SOURCE = {
-  [EEZ_SOURCE]: 'open-country-insights',
-  [IHO_SOURCE]: 'open-body-of-water-insights',
-  'marine-regions-source': 'open-region-insights',
-  countries: 'open-country-insights',
-  'terrestrial-regions': 'open-region-insights',
-};
-
 export const CUSTOM_REGION_TYPE_BY_SOURCE: Record<string, CustomRegionType> = {
   countries: 'country',
   [EEZ_SOURCE]: 'country',
