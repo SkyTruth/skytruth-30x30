@@ -141,7 +141,7 @@ const TerrestrialConservationWidget: FCWithMessages<TerrestrialConservationWidge
               percentage: stats?.protectedPercentage,
             })}
           </span>
-          <span className="space-x-1 text-xs">
+          <span className="space-x-1 text-xs max-lg:text-sm">
             <span>
               {t('terrestrial-protected-area', {
                 protectedArea: stats?.protectedArea,

@@ -136,7 +136,9 @@ const Widget: FCWithMessages<PropsWithChildren<WidgetProps>> = ({
           )}
         </span>
         {!showNoData && lastUpdated && (
-          <span className="text-xs">{t('updated-on', { date: formattedLastUpdated })}</span>
+          <span className="text-xs max-lg:text-sm">
+            {t('updated-on', { date: formattedLastUpdated })}
+          </span>
         )}
       </div>
       {loading && <Loading message={loadingMessage} />}
