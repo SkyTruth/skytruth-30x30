@@ -26,7 +26,7 @@ const ZoomControls: FCWithMessages = () => {
   if (screenshotOpen) return null;
 
   return (
-    <div className="absolute right-0 top-0 z-10 flex flex-col border border-r-0 border-t-0 border-black">
+    <div className="flex flex-col border border-r-0 border-t-0 border-black">
       <Button
         type="button"
         size="icon"

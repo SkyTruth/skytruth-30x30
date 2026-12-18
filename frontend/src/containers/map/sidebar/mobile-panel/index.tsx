@@ -1,11 +1,13 @@
 import { useId, useState } from 'react';
 
+import { useAtom, useAtomValue } from 'jotai';
 import { useTranslations } from 'next-intl';
 import { LuChevronDown, LuChevronLeft, LuChevronUp } from 'react-icons/lu';
 
 import { Button } from '@/components/ui/button';
 import Icon from '@/components/ui/icon';
 import LayersLegend from '@/containers/map/content/map/layers-toolbox/legend';
+import { mapButtonsSizeAtom, MobilePanelSize, mobilePanelSizeAtom } from '@/containers/map/store';
 import { useSyncMapContentSettings } from '@/containers/map/sync-settings';
 import { cn } from '@/lib/classnames';
 import LayersIcon from '@/styles/icons/layers.svg';
@@ -15,14 +17,7 @@ import { FCWithMessages } from '@/types';
 import LayersPanel from '../layers-panel';
 import MainPanel from '../main-panel/panels';
 
-const PANEL_SIZES = ['collapsed', 'split', 'expanded'] as const;
-type PanelSize = (typeof PANEL_SIZES)[number];
-
-const PANEL_HEIGHT_CLASSES: Record<PanelSize, string> = {
-  collapsed: '',
-  split: 'h-1/2',
-  expanded: 'h-[calc(100%_-_8rem)]',
-};
+const PANEL_SIZES: MobilePanelSize[] = ['collapsed', 'split', 'expanded'];
 
 type PanelView = 'main' | 'layers' | 'legend';
 
@@ -38,14 +33,14 @@ const MobilePanel: FCWithMessages = () => {
 
   const [{ showDetails }] = useSyncMapContentSettings();
 
-  const [size, setSize] = useState<PanelSize>('split');
+  const mapButtonsSize = useAtomValue(mapButtonsSizeAtom);
+  const [size, setSize] = useAtom(mobilePanelSizeAtom);
   const [view, setView] = useState<PanelView>('main');
 
   const viewIds = { main: useId(), layers: useId(), legend: useId() };
 
   const sizeIndex = PANEL_SIZES.indexOf(size);
   const isCollapsed = size === 'collapsed';
-  // aria-disabled rather than disabled, so the button keeps focus when it reaches the end
   const canExpand = sizeIndex < PANEL_SIZES.length - 1;
   const canCollapse = sizeIndex > 0;
 
@@ -64,9 +59,11 @@ const MobilePanel: FCWithMessages = () => {
       aria-label={t('map-panel')}
       className={cn(
         'flex shrink-0 flex-col overflow-hidden border-t border-black bg-white lg:hidden',
-        PANEL_HEIGHT_CLASSES[size],
-        { hidden: showDetails }
+        { 'h-1/2': size === 'split', hidden: showDetails }
       )}
+      style={
+        size === 'expanded' ? { height: `calc(100% - ${mapButtonsSize.height}px)` } : undefined
+      }
     >
       <div className="flex h-10 shrink-0 items-stretch justify-between border-b border-black">
         <div className="flex">
