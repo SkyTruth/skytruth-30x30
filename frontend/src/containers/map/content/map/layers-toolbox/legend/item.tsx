@@ -44,6 +44,11 @@ const ICONS_MAPPING = {
   'mpatlas-proposed': MPAtlasProposed,
 };
 
+// The old dashed icon name keeps its original red outline.
+const DEFAULT_STROKE_COLORS: Record<string, string> = {
+  'circle-with-dotted-red-stroke': '#D70700',
+};
+
 const LegendItem: FCWithMessages<LegendItemsProps> = ({ config, paramsConfig }) => {
   const locale = useLocale();
   const { current: map } = useMap();
@@ -131,7 +136,7 @@ const LegendItem: FCWithMessages<LegendItemsProps> = ({ config, paramsConfig }) 
                     style={{
                       color,
                       '--legend-fill-opacity': fill_opacity,
-                      '--legend-stroke-color': stroke_color,
+                      '--legend-stroke-color': stroke_color ?? DEFAULT_STROKE_COLORS[icon],
                     }}
                   />
                 </span>
