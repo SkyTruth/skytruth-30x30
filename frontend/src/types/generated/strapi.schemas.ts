@@ -11494,6 +11494,8 @@ export interface LegendLegendItemsComponent {
   color?: string;
   value?: string;
   description?: string;
+  stroke_color?: string;
+  fill_opacity?: number;
   divider_after?: boolean;
 }
 
