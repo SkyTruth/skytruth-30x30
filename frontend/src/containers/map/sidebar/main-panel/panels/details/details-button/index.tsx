@@ -1,9 +1,11 @@
-import { useCallback } from 'react';
+import { MouseEvent, useCallback } from 'react';
 
+import { useSetAtom } from 'jotai';
 import { useTranslations } from 'next-intl';
 import { LuArrowRight } from 'react-icons/lu';
 
 import { Button } from '@/components/ui/button';
+import { detailsTriggerAtom } from '@/containers/map/store';
 import { useSyncMapContentSettings } from '@/containers/map/sync-settings';
 import { cn } from '@/lib/classnames';
 import { FCWithMessages } from '@/types';
@@ -22,10 +24,15 @@ const DetailsButton: FCWithMessages<DetailsButtonProps> = ({
   const t = useTranslations('containers.map-sidebar-main-panel');
 
   const [{ tab, showDetails }, setSettings] = useSyncMapContentSettings();
+  const setDetailsTrigger = useSetAtom(detailsTriggerAtom);
 
-  const handleButtonClick = useCallback(() => {
-    setSettings((prevSettings) => ({ ...prevSettings, showDetails: !prevSettings.showDetails }));
-  }, [setSettings]);
+  const handleButtonClick = useCallback(
+    (event: MouseEvent<HTMLButtonElement>) => {
+      if (!showDetails) setDetailsTrigger(event.currentTarget);
+      setSettings((prevSettings) => ({ ...prevSettings, showDetails: !prevSettings.showDetails }));
+    },
+    [showDetails, setDetailsTrigger, setSettings]
+  );
 
   return (
     <Button

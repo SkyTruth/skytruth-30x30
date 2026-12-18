@@ -9,7 +9,9 @@ const MapContent: FCWithMessages = () => {
 
   return (
     <>
-      <Map />
+      <div className="max-lg:relative max-lg:min-h-0 max-lg:flex-1">
+        <Map />
+      </div>
       {showDetails && (
         <div className="relative h-full w-full overflow-hidden border-b border-r border-black">
           <Details />

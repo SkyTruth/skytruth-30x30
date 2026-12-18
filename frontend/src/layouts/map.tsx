@@ -14,6 +14,7 @@ import Header from '@/components/header';
 import MobileDisclaimerDialogStatic from '@/components/mobile-disclaimer-dialog';
 import Content from '@/containers/map/content';
 import Sidebar from '@/containers/map/sidebar';
+import MobilePanel from '@/containers/map/sidebar/mobile-panel';
 import {
   customAreaErrorAtom,
   drawStateAtom,
@@ -123,21 +124,19 @@ const MapLayout: FCWithMessages<PropsWithChildren<MapLayoutProps>> = ({
         description={description}
       />
       <MobileDisclaimerDialog />
-      <div className="flex h-screen w-screen flex-col">
+      <div className="flex h-dvh w-screen flex-col">
         <div className="flex-shrink-0">
           <Header />
         </div>
-        <div className="relative flex h-full w-full flex-col overflow-hidden md:flex-row">
+        <div className="relative flex h-full w-full flex-col overflow-hidden lg:flex-row">
           {/* DESKTOP SIDEBAR */}
-          <div className="hidden md:block">
+          <div className="hidden lg:block">
             <Sidebar />
           </div>
           {/* CONTENT: MAP/TABLES */}
           <Content />
-          {/* MOBILE SIDEBAR */}
-          <div className="h-1/2 flex-shrink-0 overflow-hidden bg-white md:hidden">
-            <Sidebar />
-          </div>
+          {/* MOBILE PANEL */}
+          <MobilePanel />
         </div>
       </div>
     </>
@@ -150,6 +149,7 @@ MapLayout.messages = [
   'locations',
   ...Header.messages,
   ...Sidebar.messages,
+  ...MobilePanel.messages,
   ...Content.messages,
   ...MobileDisclaimerDialogStatic.messages,
 ];

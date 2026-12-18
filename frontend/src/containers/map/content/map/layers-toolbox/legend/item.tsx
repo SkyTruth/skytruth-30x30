@@ -40,7 +40,8 @@ const ICONS_MAPPING = {
 
 const LegendItem: FCWithMessages<LegendItemsProps> = ({ config, paramsConfig }) => {
   const locale = useLocale();
-  const { current: map } = useMap();
+  const { current: currentMap, default: defaultMap } = useMap();
+  const map = currentMap ?? defaultMap;
 
   const [zoom, setZoom] = useState(map?.getZoom() ?? 1);
 
@@ -63,6 +64,8 @@ const LegendItem: FCWithMessages<LegendItemsProps> = ({ config, paramsConfig }) 
   );
 
   useEffect(() => {
+    if (!map) return undefined;
+
     const onZoom = () => {
       setZoom(map.getZoom());
     };

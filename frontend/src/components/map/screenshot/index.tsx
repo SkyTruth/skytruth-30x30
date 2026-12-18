@@ -112,7 +112,7 @@ const Screenshot: FCWithMessages = () => {
   return (
     <>
       {!open && (
-        <div className="absolute right-0 top-20 z-10 mt-[0.6rem] border border-r-0 border-black">
+        <div className="border border-r-0 border-black">
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
