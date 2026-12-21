@@ -15,6 +15,8 @@ import CircleWithDashedStrokeIcon from '@/styles/icons/circle-with-dashed-stroke
 import CircleWithFillIcon from '@/styles/icons/circle-with-fill.svg';
 import CircleWithSolidFillIcon from '@/styles/icons/circle-with-solid-fill.svg';
 import CircleWithoutFillIcon from '@/styles/icons/circle-without-fill.svg';
+// TECH-2956: Clean up the old establishment stage icons (designated, implemented, managed and
+// proposed .svg files) once the ees layer is removed
 import EstablishmentDesignatedIcon from '@/styles/icons/designated.svg';
 import EstablishmentImplementedIcon from '@/styles/icons/implemented.svg';
 import EstablishmentManagedIcon from '@/styles/icons/managed.svg';
@@ -36,6 +38,7 @@ const ICONS_MAPPING = {
   'circle-with-dashed-stroke': CircleWithDashedStrokeIcon,
   // Older name for the dashed icon, still used in CMS legend configs.
   'circle-with-dotted-red-stroke': CircleWithDashedStrokeIcon,
+  // TECH-2956: Clean up the establishment-* entries
   'establishment-proposed': EstablishmentProposedIcon,
   'establishment-managed': EstablishmentManagedIcon,
   'establishment-designated': EstablishmentDesignatedIcon,
@@ -131,6 +134,7 @@ const LegendItem: FCWithMessages<LegendItemsProps> = ({ config, paramsConfig }) 
                     icon={ICONS_MAPPING[icon]}
                     className={cn({
                       'h-full w-full': true,
+                      // TECH-2956: Clean up
                       'rounded-full border border-black': icon.startsWith('establishment'),
                     })}
                     style={{

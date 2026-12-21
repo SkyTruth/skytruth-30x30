@@ -10,6 +10,7 @@ import { useFeatureFlag } from './use-feature-flag';
 
 export default function useDatasetsByEnvironment() {
   const locale = useLocale();
+  // TECH-2956: Clean up the is_MPAtlas_layer_combined flag and hiddenLayerSlugs once mci replaces ees and prl
   const isMpatlasLayerCombined = Boolean(useFeatureFlag('is_MPAtlas_layer_combined'));
 
   const { data, isFetching } = useGetDatasets<Dataset[]>(
@@ -39,6 +40,7 @@ export default function useDatasetsByEnvironment() {
     const basemapDataset = data?.filter((dataset) => dataset?.slug === 'basemap');
     const nonBasemapDatasets = data?.filter((dataset) => dataset?.slug !== 'basemap');
 
+    // TECH-2956: Clean up
     const hiddenLayerSlugs = isMpatlasLayerCombined ? ['ess', 'prl'] : ['mci'];
 
     // A dataset can contain layers with different environments assigned, we want
