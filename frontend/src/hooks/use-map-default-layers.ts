@@ -14,10 +14,9 @@ export const NO_LAYERS_TO_KEEP: string[] = [];
 export default function useMapDefaultLayers(layersToKeep = NO_LAYERS_TO_KEEP) {
   const [, setMapLayers] = useSyncMapLayers();
   const [{ tab }] = useSyncMapContentSettings();
-  const { pathname, query } = useRouter();
+  const { query } = useRouter();
 
   const previousTab = usePreviousImmediate(tab);
-  const previousPathname = usePreviousImmediate(pathname);
 
   const [datasets] = useDatasetsByEnvironment();
 
@@ -84,26 +83,16 @@ export default function useMapDefaultLayers(layersToKeep = NO_LAYERS_TO_KEEP) {
   // Intentionally excludes `tab` since this is to catch only the initial map load
   // and Conservation builder forces tab to a new state often while data is fetching
 
-  // Sets default map layers on tab switch, only runs after above initial set-up has run.
-  // Skipped when the page changes, so switching between PT and CB keeps the layers
+  // Sets default map layers on tab switch, only runs after above initial set-up has run
   useEffect(() => {
     if (!hasSetInitialDefaultsRef.current) return;
 
-    if (tab !== previousTab && !!previousTab && pathname === previousPathname) {
+    if (tab !== previousTab && !!previousTab) {
       const defaultLayers = getDefaultLayersForTab(tab);
       setMapLayers((activeLayers) => {
         const keptLayers = activeLayers.filter((slug) => layersToKeep.includes(slug));
         return [...keptLayers, ...defaultLayers.filter((slug) => !keptLayers.includes(slug))];
       });
     }
-  }, [
-    tab,
-    previousTab,
-    pathname,
-    previousPathname,
-    layersToKeep,
-    defaultLayerSlugs,
-    setMapLayers,
-    getDefaultLayersForTab,
-  ]);
+  }, [tab, previousTab, layersToKeep, defaultLayerSlugs, setMapLayers, getDefaultLayersForTab]);
 }
