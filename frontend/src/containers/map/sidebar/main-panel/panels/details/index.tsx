@@ -14,8 +14,10 @@ import {
 } from '@/containers/map/content/map/sync-settings';
 import { sharedMarineAreaCountriesAtom } from '@/containers/map/store';
 import { useSyncMapContentSettings } from '@/containers/map/sync-settings';
+import useCustomRegionType from '@/hooks/use-custom-region-type';
 import useLocationName from '@/hooks/use-location-name';
-import useMapDefaultLayers from '@/hooks/use-map-default-layers';
+import useMapDefaultLayers, { NO_LAYERS_TO_KEEP } from '@/hooks/use-map-default-layers';
+import useMapLocationLayers, { BOUNDARY_LAYER_SLUGS } from '@/hooks/use-map-location-layers';
 import useScrollPosition from '@/hooks/use-scroll-position';
 import useMapLocationBounds from '@/hooks/useMapLocationBounds';
 import { cn } from '@/lib/classnames';
@@ -48,6 +50,7 @@ const SidebarDetails: FCWithMessages = () => {
   } = useRouter();
 
   const [customRegionLocations] = useSyncCustomRegion();
+  const { customRegionType } = useCustomRegionType();
   const searchParams = useMapSearchParams();
   const [{ tab }, setSettings] = useSyncMapContentSettings();
 
@@ -161,11 +164,17 @@ const SidebarDetails: FCWithMessages = () => {
     containerRef.current?.scrollTo({ top: 0 });
   }, [tab, locationCode]);
 
-  // Update the map's default layers based on the tab
-  useMapDefaultLayers();
+  const isSeas = isCustomRegion ? customRegionType === 'sea' : titleCountry?.type === 'sea';
+
+  // Seas have no terrestrial counterpart layer, so keep the sea boundary on
+  // if its turned on.
+  useMapDefaultLayers(isSeas ? BOUNDARY_LAYER_SLUGS.sea.marine : NO_LAYERS_TO_KEEP);
 
   // Update the map's position based on the location
   useMapLocationBounds();
+
+  // Show the location's boundaries on top of the map
+  useMapLocationLayers(titleCountry);
 
   return (
     <Tabs value={tab} onValueChange={handleTabChange} className="flex h-full w-full flex-col">
@@ -201,6 +210,7 @@ const SidebarDetails: FCWithMessages = () => {
           bgColorClassName="bg-orange"
           countries={memberCountries}
           isCustomRegion={isCustomRegion}
+          isSeas={isSeas}
         />
         <TabsList className="relative top-px mt-5 w-full flex-shrink-0">
           <TabsTrigger value="summary">{t('summary')}</TabsTrigger>

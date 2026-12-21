@@ -8,21 +8,24 @@ import { useAtomValue, useAtom } from 'jotai';
 import { useResetAtom } from 'jotai/utils';
 import { useTranslations } from 'next-intl';
 
-import { layersImpressed } from '@/components/analytics/heap';
+import { layersImpressed, locationPageImpressed } from '@/components/analytics/heap';
 import Head from '@/components/head';
 import Header from '@/components/header';
 import MobileDisclaimerDialogStatic from '@/components/mobile-disclaimer-dialog';
 import Content from '@/containers/map/content';
 import Sidebar from '@/containers/map/sidebar';
 import {
+  customAreaErrorAtom,
   drawStateAtom,
   modellingAtom,
   mapTypeAtom,
   allActiveLayersAtom,
   customLayersAtom,
 } from '@/containers/map/store';
+import { useFeatureFlag } from '@/hooks/use-feature-flag';
 import useLocationName from '@/hooks/use-location-name';
 import useSyncAllLayers from '@/hooks/use-sync-all-layers';
+import { CB_API_FLAG, warmCbApi } from '@/lib/utils/fetch-modelling';
 import { FCWithMessages } from '@/types';
 import { MapTypes } from '@/types/map';
 
@@ -52,6 +55,7 @@ const MapLayout: FCWithMessages<PropsWithChildren<MapLayoutProps>> = ({
 
   const resetModelling = useResetAtom(modellingAtom);
   const resetDrawState = useResetAtom(drawStateAtom);
+  const resetCustomAreaError = useResetAtom(customAreaErrorAtom);
 
   const allActiveLayers = useAtomValue(allActiveLayersAtom);
   const customLayers = useAtomValue(customLayersAtom);
@@ -66,12 +70,20 @@ const MapLayout: FCWithMessages<PropsWithChildren<MapLayoutProps>> = ({
 
   useSyncAllLayers(mapType);
 
+  // TODO: TECH-3876, clean up the use_cb_api feature flag: drop the flag check
+  const isCbApiActive = Boolean(useFeatureFlag(CB_API_FLAG));
+
+  useEffect(() => {
+    if (type === LAYOUT_TYPES.conservation_builder && isCbApiActive) warmCbApi();
+  }, [isCbApiActive, type]);
+
   useEffect(() => {
     if (type !== LAYOUT_TYPES.conservation_builder) {
       resetModelling();
       resetDrawState();
+      resetCustomAreaError();
     }
-  }, [resetDrawState, resetModelling, type]);
+  }, [resetCustomAreaError, resetDrawState, resetModelling, type]);
 
   const debouncedLayersImpressed = useMemo(
     () =>
@@ -94,6 +106,11 @@ const MapLayout: FCWithMessages<PropsWithChildren<MapLayoutProps>> = ({
   useEffect(() => {
     return () => debouncedLayersImpressed.cancel();
   }, [debouncedLayersImpressed]);
+
+  useEffect(() => {
+    if (type !== MapTypes.ProgressTracker || !location?.code) return;
+    locationPageImpressed({ location_code: location.code, location_type: location.type });
+  }, [type, location?.code, location?.type]);
 
   return (
     <>

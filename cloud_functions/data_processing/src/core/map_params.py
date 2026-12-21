@@ -61,6 +61,14 @@ MPATLAS_TILESET_FILE = "mpatlas.pmtiles"
 MPATLAS_TILESET_ARCHIVE_FILE = f"maps/mpatlas/mpatlas_{today_formatted}.pmtiles"
 
 # ------------------------
+# IHO Sea Areas
+# ------------------------
+IHO_SEAS_TILESET_ID = "iho_seas"
+IHO_SEAS_TILESET_NAME = "IHO Seas"
+IHO_SEAS_TILESET_FILE = "iho_seas.pmtiles"
+IHO_SEAS_TILESET_ARCHIVE_FILE = f"maps/iho_seas/iho_seas_{today_formatted}.pmtiles"
+
+# ------------------------
 # Mangroves (Global Mangrove Watch)
 # ------------------------
 MANGROVES_TILESET_ID = "mangroves"

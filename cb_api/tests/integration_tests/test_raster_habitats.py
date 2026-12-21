@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.engine import Engine
 
+from src.errors import BadRequestError
 from src.main import app, get_engine
 from src.services.constants import MANGROVES, TERRESTRIAL_HABITATS
 from src.services.raster import get_raster_habitats_stats
@@ -82,6 +83,14 @@ def test_an_area_touching_no_habitat_lists_no_locations(raster_habitats: Engine)
 
     assert result["locations"] == []
     assert MIN_DEGREE_CELL_AT_50N_KM2 < result["total_area"] < MAX_DEGREE_CELL_AT_50N_KM2
+
+
+def test_an_area_over_the_limit_is_rejected(raster_habitats: Engine):
+    """An area of around 47M km² should be rejected because it's over MAX_AREA_KM2."""
+    with pytest.raises(BadRequestError, match="Invalid geometry: the area is") as error:
+        stats(raster_habitats, box(-50, -20, 50, 20))
+
+    assert error.value.code == "area-too-large"
 
 
 def test_mangroves_are_read_from_their_own_raster(raster_habitats: Engine):

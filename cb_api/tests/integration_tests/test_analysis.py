@@ -4,6 +4,7 @@ import pytest
 from sqlalchemy.engine import Engine
 
 from src.errors import BadRequestError
+from src.services.constants import MAX_AREA_KM2
 from src.services.vector import AnalysisTable, get_locations_stats
 from tests.integration_tests.helpers import (
     MAX_DEGREE_CELL_AT_50N_KM2,
@@ -151,6 +152,29 @@ def test_a_shape_circling_the_globe_is_left_whole(analysis_tables: Engine):
     assert MIN_DEGREE_CELL_KM2 < areas["WWW"] < MAX_DEGREE_CELL_KM2
     assert MIN_DEGREE_CELL_KM2 < areas["EEE"] < MAX_DEGREE_CELL_KM2
     assert 360 * MIN_DEGREE_CELL_KM2 < result["total_area"] < 360 * MAX_DEGREE_CELL_KM2
+
+
+def test_a_wide_shape_across_the_antimeridian_is_measured_the_short_way(
+    analysis_tables: Engine,
+):
+    """20° wide across 180° is about 2.4M km². Measured the long way round, 340° wide,
+    it would be far over MAX_AREA_KM2 and rejected."""
+    result = get_locations_stats(analysis_tables, box(170, 0, 190, 10), AnalysisTable.MARINE)
+
+    assert 200 * MIN_DEGREE_CELL_KM2 < result["total_area"] < 200 * MAX_DEGREE_CELL_KM2
+
+
+# --- area limit --------------------------------------------------------------------
+
+
+def test_an_area_over_the_limit_is_rejected(analysis_tables: Engine):
+    """An area of around 47M km² should be rejected because it's over MAX_AREA_KM2."""
+    with pytest.raises(BadRequestError, match="Invalid geometry: the area is") as error:
+        get_locations_stats(analysis_tables, box(-50, -20, 50, 20), AnalysisTable.MARINE)
+
+    assert error.value.code == "area-too-large"
+    assert error.value.details["limit"] == MAX_AREA_KM2
+    assert error.value.details["value"] > MAX_AREA_KM2
 
 
 # --- geometries PostGIS has to reject ---------------------------------------

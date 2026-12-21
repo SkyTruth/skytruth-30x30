@@ -105,7 +105,7 @@ const ConservationChart: FCWithMessages<ConservationChartProps> = ({
   const firstYearData = barChartData[0];
   const lastYearData = barChartData[barChartData?.length - 1];
   const activeYearData = barChartData.find(({ active }) => active);
-  const xAxisTicks = [firstYearData?.year, activeYearData?.year, lastYearData?.year];
+  const xAxisTicks = [...new Set([firstYearData?.year, activeYearData?.year, lastYearData?.year])];
   const numHistoricalYears = activeYearData?.year - firstYearData?.year;
   const historicalDelta =
     (activeYearData?.percentage - firstYearData?.percentage) / numHistoricalYears;

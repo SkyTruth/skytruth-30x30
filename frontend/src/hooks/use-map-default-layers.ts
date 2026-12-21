@@ -7,7 +7,9 @@ import { useSyncMapContentSettings } from '@/containers/map/sync-settings';
 
 import useDatasetsByEnvironment from './use-datasets-by-environment';
 
-export default function useMapDefaultLayers() {
+export const NO_LAYERS_TO_KEEP: string[] = [];
+
+export default function useMapDefaultLayers(layersToKeep = NO_LAYERS_TO_KEEP) {
   const [mapLayers, setMapLayers] = useSyncMapLayers();
   const [{ tab }] = useSyncMapContentSettings();
 
@@ -83,8 +85,11 @@ export default function useMapDefaultLayers() {
     if (!hasSetInitialDefaultsRef.current) return;
 
     if (tab !== previousTab && !!previousTab) {
-      const mapLayers = getDefaultLayersForTab(tab);
-      setMapLayers(mapLayers);
+      const defaultLayers = getDefaultLayersForTab(tab);
+      setMapLayers((activeLayers) => {
+        const keptLayers = activeLayers.filter((slug) => layersToKeep.includes(slug));
+        return [...keptLayers, ...defaultLayers.filter((slug) => !keptLayers.includes(slug))];
+      });
     }
-  }, [tab, previousTab, defaultLayerSlugs, setMapLayers, getDefaultLayersForTab]);
+  }, [tab, previousTab, layersToKeep, defaultLayerSlugs, setMapLayers, getDefaultLayersForTab]);
 }

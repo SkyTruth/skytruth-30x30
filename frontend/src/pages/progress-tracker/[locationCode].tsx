@@ -61,6 +61,11 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
     filters: {
       code: locationCode,
     },
+    populate: {
+      members: {
+        fields: ['code'],
+      },
+    },
   };
 
   await queryClient.prefetchQuery({
