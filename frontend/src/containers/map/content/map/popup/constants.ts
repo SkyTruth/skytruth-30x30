@@ -1,9 +1,11 @@
 import { IconProps } from '@/components/ui/icon';
+import type { CustomRegionType } from '@/hooks/use-custom-region-type';
 import Mountain from '@/styles/icons/mountain.svg';
 import Wave from '@/styles/icons/wave.svg';
 
 export const EEZ_SOURCE = 'eez-countries-source';
 export const FISHING_PROTECTION_SOURCE = 'protected-seas';
+export const IHO_SOURCE = 'iho-seas-source';
 
 export const BOUNDARY_POPUP_PROPERTIES_BY_SOURCE = {
   [EEZ_SOURCE]: {
@@ -32,10 +34,15 @@ export const BOUNDARY_POPUP_PROPERTIES_BY_SOURCE = {
     ids: ['region_id'],
     locationType: 'region',
   },
+  [IHO_SOURCE]: {
+    ids: ['location'],
+    locationType: 'sea',
+  },
 };
 
 export const POPUP_ICON_BY_SOURCE = {
   [EEZ_SOURCE]: Wave as IconProps['icon'],
+  [IHO_SOURCE]: Wave as IconProps['icon'],
   'marine-regions-source': Wave as IconProps['icon'],
   countries: Mountain as IconProps['icon'],
   'terrestrial-regions': Mountain as IconProps['icon'],
@@ -43,9 +50,14 @@ export const POPUP_ICON_BY_SOURCE = {
 
 export const POPUP_BUTTON_CONTENT_BY_SOURCE = {
   [EEZ_SOURCE]: 'open-country-insights',
+  [IHO_SOURCE]: 'open-body-of-water-insights',
   'marine-regions-source': 'open-region-insights',
   countries: 'open-country-insights',
   'terrestrial-regions': 'open-region-insights',
 };
 
-export const CUSTOM_REGION_ELIGABILITY_BY_SOURCE = new Set(['countries', EEZ_SOURCE]);
+export const CUSTOM_REGION_TYPE_BY_SOURCE: Record<string, CustomRegionType> = {
+  countries: 'country',
+  [EEZ_SOURCE]: 'country',
+  [IHO_SOURCE]: 'sea',
+};

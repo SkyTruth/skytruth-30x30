@@ -37,19 +37,21 @@ def mock_iho_seas_gdf(crs):
     """
     return gpd.GeoDataFrame(
         {
-            "NAME": ["Gulf of Mexico", "Caribbean Sea"],
-            "ID": ["26", "27"],
-            "Longitude": ["-90.37958525236", "-74.67801130419"],
-            "Latitude": ["24.94231562654", "15.31030445709"],
-            "min_X": ["-98.05392181844", "-89.41292977359"],
-            "min_Y": ["17.40680801848", "7.70979893208"],
-            "max_X": ["-80.43304073784", "-59.42160093753"],
-            "max_Y": ["31.46484375034", "22.70652472953"],
-            "area": ["1566759", "2852792"],
-            "MRGID": ["4288", "4287"],
+            "NAME": ["Gulf of Mexico", "Caribbean Sea", "Aegean Sea", "Mediterranean Region"],
+            "ID": ["26", "27", "4", None],
+            "Longitude": ["-90.37958525236", "-74.67801130419", "25.0", "18.0"],
+            "Latitude": ["24.94231562654", "15.31030445709", "38.5", "38.0"],
+            "min_X": ["-98.05392181844", "-89.41292977359", "22.5", "-5.6"],
+            "min_Y": ["17.40680801848", "7.70979893208", "35.0", "30.0"],
+            "max_X": ["-80.43304073784", "-59.42160093753", "28.3", "42.0"],
+            "max_Y": ["31.46484375034", "22.70652472953", "41.0", "47.0"],
+            "area": ["1566759", "2852792", "214000", "2970000"],
+            "MRGID": ["4288", "4287", "3315", "MEDI"],
             "geometry": [
                 Point(-90.37958525236, 24.94231562654).buffer(2.0),
                 Point(-74.67801130419, 15.31030445709).buffer(1.5),
+                Point(25.0, 38.5).buffer(1.0),
+                Point(18.0, 38.0).buffer(5.0),
             ],
         },
         crs=crs,
@@ -357,6 +359,13 @@ def test_generate_locations_table_happy(
         & (df["code"].astype(str) == "4288")
         & (df["type"] == "sea")
     ).any()
+
+    seas = df[df["type"] == "sea"].set_index("code")
+    assert seas.loc["4288", "marine_bounds"] == [-98.05392, 17.40681, -80.43304, 31.46484]
+
+    # Member seas and the stitched Mediterranean Region point at each other
+    assert seas.loc["3315", "groups"] == ["MEDI"]
+    assert "3315" in seas.loc["MEDI", "members"]
 
     # Every target column reaches the locations table; narrowing to what Strapi accepts is
     # upload_locations' job

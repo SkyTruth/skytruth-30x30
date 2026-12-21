@@ -2,6 +2,7 @@ import * as ToggleGroup from '@radix-ui/react-toggle-group';
 import { VariantProps, cva } from 'class-variance-authority';
 import { useTranslations } from 'next-intl';
 
+import { useFeatureFlag } from '@/hooks/use-feature-flag';
 import { cn } from '@/lib/classnames';
 import { FCWithMessages } from '@/types';
 
@@ -39,6 +40,9 @@ const LocationTypeToggle: FCWithMessages<LocationTypeToggleProps> = ({
   isCustomRegionActive,
 }) => {
   const t = useTranslations('containers.map-sidebar-main-panel');
+  // TECH-3764: Clean up
+  const isIhoActive = useFeatureFlag('is_iho_active');
+  const regionsLabel = isIhoActive ? t('regions-and-seas') : t('regions-and-high-seas');
 
   return (
     <ToggleGroup.Root
@@ -63,6 +67,7 @@ const LocationTypeToggle: FCWithMessages<LocationTypeToggleProps> = ({
         className={cn(toggleVariants({ theme }), { 'text-[.65rem]': isCustomRegionActive })}
         value="all"
         aria-label={t('all')}
+        data-heap="location-filter-all"
       >
         {t('all')}
       </ToggleGroup.Item>
@@ -70,21 +75,24 @@ const LocationTypeToggle: FCWithMessages<LocationTypeToggleProps> = ({
         className={cn(toggleVariants({ theme }), { 'text-[.65rem]': isCustomRegionActive })}
         value="country"
         aria-label={t('countries')}
+        data-heap="location-filter-countries"
       >
         {t('countries')}
       </ToggleGroup.Item>
       <ToggleGroup.Item
         className={cn(toggleVariants({ theme }), { 'text-[.65rem]': isCustomRegionActive })}
         value="regionsHighseas"
-        aria-label={t('regions-and-high-seas')}
+        aria-label={regionsLabel}
+        data-heap="location-filter-regions"
       >
-        {t('regions-and-high-seas')}
+        {regionsLabel}
       </ToggleGroup.Item>
       {isCustomRegionActive ? (
         <ToggleGroup.Item
           className={cn(toggleVariants({ theme }), { 'text-[.65rem]': isCustomRegionActive })}
           value="customRegion"
           aria-label={t('custom-region')}
+          data-heap="location-filter-custom-region"
         >
           {t('custom-region')}
         </ToggleGroup.Item>

@@ -61,6 +61,7 @@ def patched_all(monkeypatch, call_log):
         "generate_raster_habitat_tiles",
         "update_cb_raster",
         "create_and_update_marine_habitat_tileset",
+        "create_and_update_iho_seas_tileset",
     ]
     for name in simple_targets:
         return_value = {"ok": True}
@@ -127,6 +128,7 @@ def patched_all(monkeypatch, call_log):
         ),
         ("generate_fishing_protection_table", "generate_fishing_protection_table"),
         ("update_locations", "upload_locations"),
+        ("update_iho_seas_tileset", "create_and_update_iho_seas_tileset"),
     ],
 )
 def test_single_call_methods_route_and_pass_verbose(patched_all, method, expected_call):

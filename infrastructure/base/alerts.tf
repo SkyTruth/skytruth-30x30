@@ -88,3 +88,38 @@ resource "google_monitoring_alert_policy" "cloudrun_job_killed" {
 
   notification_channels = local.notification_channel_ids
 }
+
+resource "google_monitoring_alert_policy" "cloudsql_high_cpu" {
+  display_name = "Cloud SQL high CPU utilization"
+  combiner     = "OR"
+
+  conditions {
+    display_name = "Cloud SQL CPU above 75% for 5 minutes"
+
+    condition_threshold {
+      filter          = "resource.type = \"cloudsql_database\" AND metric.type = \"cloudsql.googleapis.com/database/cpu/utilization\""
+      comparison      = "COMPARISON_GT"
+      threshold_value = 0.75
+      duration        = "300s"
+
+      aggregations {
+        alignment_period   = "60s"
+        per_series_aligner = "ALIGN_MEAN"
+      }
+
+      trigger {
+        count = 1
+      }
+    }
+  }
+
+  alert_strategy {
+    auto_close = "1800s"
+  }
+
+  documentation {
+    content = "Cloud SQL instance $${resource.label.database_id} has been above 75% CPU for 5 minutes."
+  }
+
+  notification_channels = local.notification_channel_ids
+}

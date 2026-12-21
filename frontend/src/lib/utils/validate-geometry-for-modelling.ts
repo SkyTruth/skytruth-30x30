@@ -3,6 +3,7 @@ import axios from 'axios';
 import type { Feature } from 'geojson';
 
 import { fetchModelling, getModellingQueryKey } from '@/lib/utils/fetch-modelling';
+import { getModellingLimitError, ModellingLimitError } from '@/lib/utils/modelling-limits';
 
 /**
  * Validates a geometry by calling the analysis API via React Query's fetchQuery.
@@ -16,7 +17,7 @@ export async function validateGeometryForModelling(
   feature: Feature,
   // TODO: TECH-3876, clean up the use_cb_api feature flag: remove this parameter
   isCbApiActive: boolean
-): Promise<{ valid: boolean }> {
+): Promise<{ valid: boolean; limitError?: ModellingLimitError }> {
   try {
     await queryClient.fetchQuery(
       getModellingQueryKey(tab, layerId, isCbApiActive),
@@ -28,6 +29,10 @@ export async function validateGeometryForModelling(
     );
     return { valid: true };
   } catch (error) {
+    const limitError = getModellingLimitError(error);
+    if (limitError) {
+      return { valid: false, limitError };
+    }
     if (axios.isAxiosError(error) && error.response?.status === 400) {
       const data = error.response.data;
       if (typeof data === 'string' && data.includes('Invalid geometry')) {

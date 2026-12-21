@@ -23,6 +23,7 @@ type CountriesListProps = {
     name: string;
   }[];
   isCustomRegion?: boolean;
+  isSeas?: boolean;
   title?: string;
 };
 
@@ -34,6 +35,7 @@ const CountriesList: FCWithMessages<CountriesListProps> = ({
   countries,
   bgColorClassName,
   isCustomRegion = false,
+  isSeas = false,
   title,
 }) => {
   const t = useTranslations('containers.map-sidebar-main-panel');
@@ -55,6 +57,7 @@ const CountriesList: FCWithMessages<CountriesListProps> = ({
     setCustomRegionLocations(new Set());
     customRegionEngaged({
       action: CustomRegionActions.Clear,
+      region_type: isSeas ? 'sea' : 'country',
     });
   };
 
@@ -105,8 +108,8 @@ const CountriesList: FCWithMessages<CountriesListProps> = ({
           className={cn('cursor-pointer font-semibold underline', { 'pr-3': needsTruncate })}
           onClick={() => setListOpen(!isListOpen)}
         >
-          {isListOpen && t('hide-some-countries')}
-          {!isListOpen && needsTruncate && t('view-all-countries')}
+          {isListOpen && t(isSeas ? 'hide-some-seas' : 'hide-some-countries')}
+          {!isListOpen && needsTruncate && t(isSeas ? 'view-all-seas' : 'view-all-countries')}
         </span>
         {isCustomRegion && <ClearCustomRegionButton />}
       </div>

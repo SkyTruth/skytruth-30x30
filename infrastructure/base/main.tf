@@ -52,7 +52,13 @@ module "staging" {
   database_name                                      = "strapi"
   database_user                                      = "strapi"
   database_version                                   = "POSTGRES_18"
-  use_hello_world_image                              = false
+  # Tuesday 15:00 UTC (10am EST / 11am EDT); canary gets updates before production's stable track
+  database_maintenance_window = {
+    day          = 2
+    hour         = 15
+    update_track = "canary"
+  }
+  use_hello_world_image = false
 }
 
 module "production" {
@@ -96,7 +102,13 @@ module "production" {
   database_name                                      = "strapi"
   database_user                                      = "strapi"
   database_version                                   = "POSTGRES_18"
-  use_hello_world_image                              = false
+  # Sunday 08:00 UTC (3am EST / 4am EDT), three hours after the 05:00 UTC backup
+  database_maintenance_window = {
+    day          = 7
+    hour         = 8
+    update_track = "stable"
+  }
+  use_hello_world_image = false
 }
 
 module "github_values" {

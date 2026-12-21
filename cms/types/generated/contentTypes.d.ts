@@ -1286,7 +1286,14 @@ export interface ApiLocationLocation extends Struct.CollectionTypeSchema {
     >;
     publishedAt: Schema.Attribute.DateTime;
     terrestrial_bounds: Schema.Attribute.JSON;
-    terrestrial_target: Schema.Attribute.Integer;
+    terrestrial_target: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 100;
+          min: 0;
+        },
+        number
+      >;
     terrestrial_target_year: Schema.Attribute.Integer;
     total_marine_area: Schema.Attribute.BigInteger & Schema.Attribute.Required;
     total_terrestrial_area: Schema.Attribute.BigInteger &
