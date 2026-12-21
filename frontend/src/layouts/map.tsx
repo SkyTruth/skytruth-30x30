@@ -22,10 +22,9 @@ import {
   allActiveLayersAtom,
   customLayersAtom,
 } from '@/containers/map/store';
-import { useFeatureFlag } from '@/hooks/use-feature-flag';
 import useLocationName from '@/hooks/use-location-name';
 import useSyncAllLayers from '@/hooks/use-sync-all-layers';
-import { CB_API_FLAG, warmCbApi } from '@/lib/utils/fetch-modelling';
+import { warmCbApi } from '@/lib/utils/fetch-modelling';
 import { FCWithMessages } from '@/types';
 import { MapTypes } from '@/types/map';
 
@@ -70,12 +69,9 @@ const MapLayout: FCWithMessages<PropsWithChildren<MapLayoutProps>> = ({
 
   useSyncAllLayers(mapType);
 
-  // TODO: TECH-3876, clean up the use_cb_api feature flag: drop the flag check
-  const isCbApiActive = Boolean(useFeatureFlag(CB_API_FLAG));
-
   useEffect(() => {
-    if (type === LAYOUT_TYPES.conservation_builder && isCbApiActive) warmCbApi();
-  }, [isCbApiActive, type]);
+    if (type === LAYOUT_TYPES.conservation_builder) warmCbApi();
+  }, [type]);
 
   useEffect(() => {
     if (type !== LAYOUT_TYPES.conservation_builder) {

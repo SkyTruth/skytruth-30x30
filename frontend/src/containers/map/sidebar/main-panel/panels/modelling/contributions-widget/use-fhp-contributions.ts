@@ -59,7 +59,7 @@ const useFhpContributions = (codes: string[], seaCodes: ReadonlySet<string>, ena
               existing: Number(area ?? 0),
               total: Number(total_area),
             })),
-            analysis.data.locations_area,
+            analysis.data.locations,
             seaCodes
           )
         : new Map(),

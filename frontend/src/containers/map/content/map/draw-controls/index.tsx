@@ -21,10 +21,8 @@ import {
   modellingCustomLayerIdAtom,
 } from '@/containers/map/store';
 import { useSyncMapContentSettings } from '@/containers/map/sync-settings';
-import { useFeatureFlag } from '@/hooks/use-feature-flag';
 import { useModellingLimitMessage } from '@/hooks/use-modelling-limit-message';
 import { createCustomLayer } from '@/lib/utils/create-custom-layer';
-import { CB_API_FLAG } from '@/lib/utils/fetch-modelling';
 import { getGeoJSONBoundingBox } from '@/lib/utils/geo';
 import { validateGeometryForModelling } from '@/lib/utils/validate-geometry-for-modelling';
 import { FCWithMessages } from '@/types';
@@ -40,9 +38,6 @@ const DrawControls: FCWithMessages = () => {
   const setBboxLocation = useSetAtom(bboxLocationAtom);
   const setCustomAreaError = useSetAtom(customAreaErrorAtom);
   const getLimitMessage = useModellingLimitMessage();
-  // TODO: TECH-3876, clean up the use_cb_api feature flag so drawn shapes are always
-  // validated against cb_api
-  const isCbApiActive = Boolean(useFeatureFlag(CB_API_FLAG));
 
   const onCreate: UseMapboxDrawProps['onCreate'] = useCallback(
     ({ features }) => {
@@ -89,8 +84,7 @@ const DrawControls: FCWithMessages = () => {
           queryClient,
           tab,
           layer.id,
-          drawnFeature as Feature,
-          isCbApiActive
+          drawnFeature as Feature
         );
 
         if (!valid) {
@@ -115,7 +109,6 @@ const DrawControls: FCWithMessages = () => {
       customLayers,
       modellingState.active,
       queryClient,
-      isCbApiActive,
       getLimitMessage,
       setCustomAreaError,
       setCustomLayers,

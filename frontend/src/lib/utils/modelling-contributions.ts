@@ -48,7 +48,7 @@ const sumAddedArea = (
 ) =>
   locations
     .filter(({ code }) => !exclude.has(code))
-    .reduce((total, location) => total + location.protected_area, 0);
+    .reduce((total, location) => total + location.added_area, 0);
 
 /** Existing protected area and total area of one location for a stat in km² */
 export type Baseline = {
@@ -69,9 +69,7 @@ export const buildContributions = (
   exclude: ReadonlySet<string> = new Set(),
   allowance = 0
 ) => {
-  const addedByCode = new Map(
-    locations.map((location) => [location.code, location.protected_area])
-  );
+  const addedByCode = new Map(locations.map((location) => [location.code, location.added_area]));
 
   return new Map(
     baselines.map(({ code, existing, total }) => {
