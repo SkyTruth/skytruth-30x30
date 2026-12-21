@@ -49,26 +49,26 @@ export const clickedPaKey = (pa: ClickedPa) => {
 
 type CardIds = Pick<ClickedPa, 'wdpaid' | 'wdpaPId' | 'zoneId'>;
 
-export const cardKey = ({ wdpaPId, wdpaid, zoneId }: CardIds) => {
-  const paKey = wdpaPId ?? wdpaid;
-  if (paKey && zoneId) return `${paKey}|zone-${zoneId}`;
-  return paKey ?? (zoneId ? `zone-${zoneId}` : undefined);
+export const paKeyOf = ({ wdpaPId, wdpaid }: CardIds) => wdpaPId ?? wdpaid;
+
+export const cardKey = (ids: CardIds) => {
+  const paKey = paKeyOf(ids);
+  if (paKey && ids.zoneId) return `${paKey}|zone-${ids.zoneId}`;
+  return paKey ?? (ids.zoneId ? `zone-${ids.zoneId}` : undefined);
 };
 
-// Some WDPA parcels are linked to multiple zones. In this case each zone
-// get's it's own card
-export const groupByCard = <T>(items: T[], keyOf: (item: T) => string | undefined) => {
-  const cards = new Map<string, T[]>();
+// One card per clicked zone; a parcel only gets its own card when none of its
+// zones was clicked, or it has no zones.
+export const clickedCards = <T>(items: T[], keyOf: (item: T) => string | undefined) => {
+  const cards = new Map<string, T>();
   items.forEach((item) => {
     const key = keyOf(item);
-    if (key) cards.set(key, [...(cards.get(key) ?? []), item]);
+    if (key && !cards.has(key)) cards.set(key, item);
   });
 
-  cards.forEach((group, key) => {
-    const zoneKeys = [...cards.keys()].filter((other) => other.startsWith(`${key}|zone-`));
-    if (zoneKeys.length !== 1) return;
-    cards.set(zoneKeys[0], [...(cards.get(zoneKeys[0]) ?? []), ...group]);
-    cards.delete(key);
+  const keys = [...cards.keys()];
+  keys.forEach((key) => {
+    if (keys.some((other) => other.startsWith(`${key}|zone-`))) cards.delete(key);
   });
 
   return cards;

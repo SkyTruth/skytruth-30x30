@@ -5,8 +5,9 @@ import { Pa } from '@/types/generated/strapi.schemas';
 import {
   cardKey,
   ClickedPa,
-  groupByCard,
+  clickedCards,
   normalizeId,
+  paKeyOf,
   readTileLocations,
 } from './parse-tile-click';
 
@@ -44,6 +45,7 @@ export type MergeContext = {
 const mergeParcelGroup = (id: string, group: Pa[], context: MergeContext): MergedPa => {
   const { locale, getLocationName, isIhoActive } = context;
   const baseRow = group.find((row) => row.data_source?.slug === 'protected-planet') ?? group[0];
+  const zoneRow = group.find((row) => normalizeId(row.zone_id));
 
   const iucnCategory = group.find((row) => row.iucn_category)?.iucn_category;
   const mpaaProtectionLevel = group.find((row) => row.mpaa_protection_level)?.mpaa_protection_level;
@@ -64,8 +66,8 @@ const mergeParcelGroup = (id: string, group: Pa[], context: MergeContext): Merge
     id,
     wdpaid: normalizeId(group[0].wdpaid) ?? '',
     wdpaPId: normalizeId(group[0].wdpa_p_id),
-    name: baseRow.name,
-    area: baseRow.area,
+    name: (zoneRow ?? baseRow).name,
+    area: (zoneRow ?? baseRow).area,
     protectionStatus: protectionStatus && {
       slug: protectionStatus.slug,
       name: protectionStatus.name,
@@ -77,7 +79,7 @@ const mergeParcelGroup = (id: string, group: Pa[], context: MergeContext): Merge
     },
     iucnCategory: pickLocalized(iucnCategory, locale)?.name,
     locations: [...locationsByCode.values()],
-    zoneId: group.map((row) => normalizeId(row.zone_id)).find(Boolean),
+    zoneId: normalizeId(zoneRow?.zone_id),
     isMarine: baseRow.environment?.slug === 'marine',
   };
 };
@@ -129,28 +131,29 @@ export const mergeProtectedAreas = (
   clicked: ClickedPa[],
   context: MergeContext
 ): MergedPa[] => {
-  const rowsById = groupByCard(
-    rows,
-    (row) =>
-      cardKey({
-        wdpaPId: normalizeId(row.wdpa_p_id),
-        wdpaid: normalizeId(row.wdpaid),
-        zoneId: normalizeId(row.zone_id),
-      }) ?? `row-${row.id}`
-  );
+  const cards = [...clickedCards(clicked, cardKey).entries()].flatMap(([id, pa]) => {
+    const paKey = paKeyOf(pa);
+    const parcelRows = paKey
+      ? rows.filter(
+          (row) =>
+            paKeyOf({ wdpaPId: normalizeId(row.wdpa_p_id), wdpaid: normalizeId(row.wdpaid) }) ===
+            paKey
+        )
+      : [];
+    const siteRows = parcelRows.filter((row) => !normalizeId(row.zone_id));
 
-  const knownIds = new Set(
-    rows.flatMap((row) => [row.zone_id, row.wdpa_p_id, row.wdpaid].map(normalizeId))
-  );
-  const unestablishedZones = clicked
-    .filter(
-      (pa) => pa.zoneId && ![pa.zoneId, pa.wdpaPId, pa.wdpaid].some((id) => id && knownIds.has(id))
-    )
-    .map((pa) => unestablishedZoneCard(pa, context));
+    if (pa.zoneId) {
+      const zoneRows = rows.filter((row) => normalizeId(row.zone_id) === pa.zoneId);
+      return zoneRows.length
+        ? [mergeParcelGroup(id, [...zoneRows, ...siteRows], context)]
+        : [unestablishedZoneCard(pa, context)];
+    }
 
-  const fromApi = [...rowsById.entries()].map(([id, group]) =>
-    mergeParcelGroup(id, group, context)
-  );
+    const zoneCount = new Set(parcelRows.map((row) => normalizeId(row.zone_id)).filter(Boolean))
+      .size;
+    const group = zoneCount > 1 ? siteRows : parcelRows;
+    return group.length ? [mergeParcelGroup(id, group, context)] : [];
+  });
 
-  return [...fromApi, ...unestablishedZones].sort(byZoneThenWdpaid);
+  return cards.sort(byZoneThenWdpaid);
 };

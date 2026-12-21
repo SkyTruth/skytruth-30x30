@@ -32,7 +32,7 @@ import {
   POPUP_ICON_BY_SOURCE,
   BOUNDARY_POPUP_PROPERTIES_BY_SOURCE,
 } from './constants';
-import { cardKey, groupByCard, readClickedPa } from './protected-area/parse-tile-click';
+import { cardKey, clickedCards, readClickedPa } from './protected-area/parse-tile-click';
 
 const PopupContainer: FCWithMessages = () => {
   const locale = useLocale();
@@ -186,7 +186,7 @@ const PopupContainer: FCWithMessages = () => {
       cardKey(readClickedPa(feature.properties ?? {}));
 
     const boundary = features.find(isBoundary);
-    const protectedAreaCount = groupByCard(features, protectedAreaKey).size;
+    const protectedAreaCount = clickedCards(features, protectedAreaKey).size;
     const protectedSeasCount = new Set(
       features
         .filter((feature) => feature.source === FISHING_PROTECTION_SOURCE)
