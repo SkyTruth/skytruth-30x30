@@ -16,8 +16,8 @@ const protectedPlanetUrl = (pa: MergedPa) => {
   return `https://www.protectedplanet.net/${pa.wdpaid}?${params}`;
 };
 
-const mpatlasUrl = (pa: MergedPa) =>
-  `https://mpatlas.org/zones/${pa.zoneId}/?utm_origin=${UTM_ORIGIN}`;
+const mpatlasUrl = (zoneId: string) =>
+  `https://mpatlas.org/zones/${zoneId}/?utm_origin=${UTM_ORIGIN}`;
 
 const PaCard: FCWithMessages<{ pa: MergedPa; showName?: boolean }> = ({ pa, showName = false }) => {
   const t = useTranslations('containers.map');
@@ -57,7 +57,7 @@ const PaCard: FCWithMessages<{ pa: MergedPa; showName?: boolean }> = ({ pa, show
             </dd>
           </div>
         )}
-        {pa.isMarine && (
+        {pa.isMarine && !pa.zones && (
           <>
             <div>
               <dt className={TERMS_CLASSES}>{t('protection-level')}</dt>
@@ -107,13 +107,34 @@ const PaCard: FCWithMessages<{ pa: MergedPa; showName?: boolean }> = ({ pa, show
       )}
       {pa.zoneId && (
         <a
-          href={mpatlasUrl(pa)}
+          href={mpatlasUrl(pa.zoneId)}
           target="_blank"
           rel="noopener noreferrer"
           className="block font-semibold underline"
         >
           {t('view-on-mpatlas')}
         </a>
+      )}
+      {pa.zones && (
+        <details>
+          <summary className="cursor-pointer font-semibold">
+            {t('mpatlas-zones', { count: pa.zones.length })}
+          </summary>
+          <ul className="mt-1 max-h-40 space-y-1 overflow-y-auto pl-4">
+            {pa.zones.map((zone) => (
+              <li key={zone.id}>
+                <a
+                  href={mpatlasUrl(zone.id)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline"
+                >
+                  {zone.name ?? zone.id}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
     </div>
   );

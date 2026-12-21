@@ -31,6 +31,8 @@ export type MergedPa = {
   iucnCategory?: string;
   locations: string[];
   zoneId?: string;
+  // The parcel's MPAtlas zones, listed when the click landed on none of them.
+  zones?: { id: string; name?: string }[];
   isMarine: boolean;
 };
 
@@ -149,10 +151,24 @@ export const mergeProtectedAreas = (
         : [unestablishedZoneCard(pa, context)];
     }
 
-    const zoneCount = new Set(parcelRows.map((row) => normalizeId(row.zone_id)).filter(Boolean))
-      .size;
-    const group = zoneCount > 1 ? siteRows : parcelRows;
-    return group.length ? [mergeParcelGroup(id, group, context)] : [];
+    const zones = new Map<string, string | undefined>();
+    parcelRows.forEach((row) => {
+      const zoneId = normalizeId(row.zone_id);
+      if (zoneId) zones.set(zoneId, row.name);
+    });
+
+    if (zones.size <= 1)
+      return parcelRows.length ? [mergeParcelGroup(id, parcelRows, context)] : [];
+    if (!siteRows.length) return [];
+
+    return [
+      {
+        ...mergeParcelGroup(id, siteRows, context),
+        zones: [...zones.entries()]
+          .map(([zoneId, name]) => ({ id: zoneId, name }))
+          .sort((a, b) => (a.name ?? a.id).localeCompare(b.name ?? b.id)),
+      },
+    ];
   });
 
   return cards.sort(byZoneThenWdpaid);

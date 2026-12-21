@@ -228,6 +228,7 @@
       "data-source": "Data Source",
       "view-on-protected-planet": "View on Protected Planet",
       "view-on-mpatlas": "View on MPAtlas",
+      "mpatlas-zones": "{count, plural, one {# MPAtlas zone} other {# MPAtlas zones}}",
       "protected-areas": "Protected areas",
       "protected-areas-count": "{count, plural, one {Protected Area} other {Protected Areas}}",
       "protected-seas-count": "{count, plural, one {Protected Seas Site} other {Protected Seas Sites}}",
