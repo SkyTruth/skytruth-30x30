@@ -53,7 +53,7 @@ const LayersToolbox: FCWithMessages = () => {
             onExpandEnd={() => setLegendReady(true)}
             className="border-l border-t border-black bg-white fill-mode-none data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down"
           >
-            <div className="relative max-h-[calc(100vh-240px)] w-[400px] overflow-y-auto border">
+            <div className="relative max-h-[calc(100vh-15rem)] w-[25rem] overflow-y-auto border">
               <LayersLegend />
             </div>
           </CollapsibleContent>
