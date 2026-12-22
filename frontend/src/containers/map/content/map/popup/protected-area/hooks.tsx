@@ -116,11 +116,16 @@ export const useClickedProtectedAreas = (): ClickedPa[] => {
 /** The `/pas` rows for the clicked parcels, sites without a parcel id, and zones. */
 export const useProtectedAreaRecords = (clicked: ClickedPa[]) => {
   const filters = useMemo(() => {
+    // An unsuffixed site can still have MPAtlas rows filed under the letter ids
+    // it had before the WDPCA merged its parcels, so fetch all of its rows.
+    const isWholeSite = (pa: ClickedPa) => !pa.wdpaPId || pa.wdpaPId === pa.wdpaid;
     const parcelIds = clicked
-      .flatMap((pa) => (pa.wdpaPId ? [pa.wdpaPId, letterParcelId(pa.wdpaPId), pa.wdpaid] : []))
+      .flatMap((pa) =>
+        pa.wdpaPId && !isWholeSite(pa) ? [pa.wdpaPId, letterParcelId(pa.wdpaPId), pa.wdpaid] : []
+      )
       .filter(Boolean);
     const siteIds = clicked
-      .filter((pa) => !pa.wdpaPId)
+      .filter(isWholeSite)
       .map((pa) => pa.wdpaid)
       .filter(Boolean);
     const zoneIds = clicked.map((pa) => pa.zoneId).filter(Boolean);
