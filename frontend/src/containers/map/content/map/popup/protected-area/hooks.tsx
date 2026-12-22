@@ -16,7 +16,7 @@ import { Pa } from '@/types/generated/strapi.schemas';
 import { LayerTyped } from '@/types/layers';
 
 import { MergedPa, mergeProtectedAreas } from './merge-PAs';
-import { ClickedPa, clickedPaKey, readClickedPa } from './parse-tile-click';
+import { ClickedPa, clickedPaKey, letterParcelId, readClickedPa } from './parse-tile-click';
 
 /**
  * The protected areas under the click point, across every protected-area layer.
@@ -116,7 +116,9 @@ export const useClickedProtectedAreas = (): ClickedPa[] => {
 /** The `/pas` rows for the clicked parcels, sites without a parcel id, and zones. */
 export const useProtectedAreaRecords = (clicked: ClickedPa[]) => {
   const filters = useMemo(() => {
-    const parcelIds = clicked.map((pa) => pa.wdpaPId).filter(Boolean);
+    const parcelIds = clicked
+      .flatMap((pa) => (pa.wdpaPId ? [pa.wdpaPId, letterParcelId(pa.wdpaPId)] : []))
+      .filter(Boolean);
     const siteIds = clicked
       .filter((pa) => !pa.wdpaPId)
       .map((pa) => pa.wdpaid)

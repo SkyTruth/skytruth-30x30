@@ -20,6 +20,22 @@ const MISSING_IDS = new Set(['', 'None', 'nan', 'NaN', '<NA>', 'null']);
 export const normalizeId = (value: unknown) =>
   value == null || MISSING_IDS.has(String(value)) ? undefined : String(value);
 
+// MPAtlas still reports pre-WDPCA parcel ids (`2628_E`); the WDPCA renumbered
+// parcels by alphabet position (`2628_5`). Remove once MPAtlas catches up.
+const LETTER_PARCEL_ID = /^(\d+)_([A-Z])$/;
+const NUMBER_PARCEL_ID = /^(\d+)_([1-9]|1\d|2[0-6])$/;
+
+export const normalizeParcelId = (value: unknown) => {
+  const id = normalizeId(value);
+  const match = id?.match(LETTER_PARCEL_ID);
+  return match ? `${match[1]}_${match[2].charCodeAt(0) - 64}` : id;
+};
+
+export const letterParcelId = (id: string) => {
+  const match = id.match(NUMBER_PARCEL_ID);
+  return match ? `${match[1]}_${String.fromCharCode(64 + Number(match[2]))}` : undefined;
+};
+
 // The pipeline's conversion of MPAtlas's raw establishment stage to the DB slug.
 const ESTABLISHMENT_STAGE_SLUGS: Record<string, string> = {
   'actively managed': 'actively-managed',
@@ -32,7 +48,7 @@ const ESTABLISHMENT_STAGE_SLUGS: Record<string, string> = {
 // The WDPA and MPAtlas tilesets spell the same ids differently.
 export const readClickedPa = (properties: Feature['properties']): ClickedPa => ({
   wdpaid: normalizeId(properties.WDPAID ?? properties.wdpa_id),
-  wdpaPId: normalizeId(properties.WDPA_PID ?? properties.wdpa_pid),
+  wdpaPId: normalizeParcelId(properties.WDPA_PID ?? properties.wdpa_pid),
   zoneId: normalizeId(properties.zone_id),
   name: properties.name ?? properties.NAME,
   protectionLevelSlug: properties.protection,

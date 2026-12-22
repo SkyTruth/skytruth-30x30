@@ -7,6 +7,7 @@ import {
   ClickedPa,
   clickedCards,
   normalizeId,
+  normalizeParcelId,
   paKeyOf,
   readTileLocations,
 } from './parse-tile-click';
@@ -67,7 +68,7 @@ const mergeParcelGroup = (id: string, group: Pa[], context: MergeContext): Merge
   return {
     id,
     wdpaid: normalizeId(group[0].wdpaid) ?? '',
-    wdpaPId: normalizeId(group[0].wdpa_p_id),
+    wdpaPId: normalizeParcelId(group[0].wdpa_p_id),
     name: (zoneRow ?? baseRow).name,
     area: (zoneRow ?? baseRow).area,
     protectionStatus: protectionStatus && {
@@ -133,15 +134,12 @@ export const mergeProtectedAreas = (
   clicked: ClickedPa[],
   context: MergeContext
 ): MergedPa[] => {
+  const rowPaKey = (row: Pa) =>
+    paKeyOf({ wdpaPId: normalizeParcelId(row.wdpa_p_id), wdpaid: normalizeId(row.wdpaid) });
+
   const cards = [...clickedCards(clicked, cardKey).entries()].flatMap(([id, pa]) => {
     const paKey = paKeyOf(pa);
-    const parcelRows = paKey
-      ? rows.filter(
-          (row) =>
-            paKeyOf({ wdpaPId: normalizeId(row.wdpa_p_id), wdpaid: normalizeId(row.wdpaid) }) ===
-            paKey
-        )
-      : [];
+    const parcelRows = paKey ? rows.filter((row) => rowPaKey(row) === paKey) : [];
     const siteRows = parcelRows.filter((row) => !normalizeId(row.zone_id));
 
     if (pa.zoneId) {
