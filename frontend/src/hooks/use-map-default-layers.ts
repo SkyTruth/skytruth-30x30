@@ -12,7 +12,10 @@ import useDatasetsByEnvironment from './use-datasets-by-environment';
 
 export const NO_LAYERS: string[] = [];
 
-export const BOUNDARY_LAYER_SLUGS: Record<string, Record<'terrestrial' | 'marine', string[]>> = {
+export const BOUNDARY_LAYER_SLUGS: Record<
+  'region' | 'country' | 'sea',
+  Record<'terrestrial' | 'marine', string[]>
+> = {
   region: { terrestrial: ['trr'], marine: ['mrr'] },
   country: { terrestrial: ['cnt'], marine: ['eez'] },
   sea: { terrestrial: ['bow'], marine: ['bow'] },
