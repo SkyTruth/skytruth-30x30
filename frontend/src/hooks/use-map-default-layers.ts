@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 
+import { useRouter } from 'next/router';
+
 import { usePreviousImmediate } from 'rooks';
 
 import { useSyncMapLayers } from '@/containers/map/content/map/sync-settings';
@@ -7,15 +9,18 @@ import { useSyncMapContentSettings } from '@/containers/map/sync-settings';
 
 import useDatasetsByEnvironment from './use-datasets-by-environment';
 
-export default function useMapDefaultLayers() {
-  const [mapLayers, setMapLayers] = useSyncMapLayers();
+export const NO_LAYERS_TO_KEEP: string[] = [];
+
+export default function useMapDefaultLayers(layersToKeep = NO_LAYERS_TO_KEEP) {
+  const [, setMapLayers] = useSyncMapLayers();
   const [{ tab }] = useSyncMapContentSettings();
+  const { query } = useRouter();
 
   const previousTab = usePreviousImmediate(tab);
 
   const [datasets] = useDatasetsByEnvironment();
 
-  const initialMapLayersRef = useRef(mapLayers);
+  const hasInitialLayersParamRef = useRef(query.layers !== undefined);
   const hasSetInitialDefaultsRef = useRef(false);
 
   const defaultLayerSlugs = useMemo(() => {
@@ -58,7 +63,7 @@ export default function useMapDefaultLayers() {
   );
 
   // Initial page load set for default map layers. Only fires if the layers query param is
-  // empty or missing
+  // missing, so an empty param (all layers turned off) is kept
   useEffect(() => {
     if (hasSetInitialDefaultsRef.current) return;
     if (datasets.terrestrial === undefined && datasets.marine === undefined) {
@@ -67,7 +72,7 @@ export default function useMapDefaultLayers() {
 
     hasSetInitialDefaultsRef.current = true;
 
-    if (initialMapLayersRef.current.length > 0) {
+    if (hasInitialLayersParamRef.current) {
       // URL already had layers when the page loaded — respect the user's state.
       return;
     }
@@ -83,8 +88,11 @@ export default function useMapDefaultLayers() {
     if (!hasSetInitialDefaultsRef.current) return;
 
     if (tab !== previousTab && !!previousTab) {
-      const mapLayers = getDefaultLayersForTab(tab);
-      setMapLayers(mapLayers);
+      const defaultLayers = getDefaultLayersForTab(tab);
+      setMapLayers((activeLayers) => {
+        const keptLayers = activeLayers.filter((slug) => layersToKeep.includes(slug));
+        return [...keptLayers, ...defaultLayers.filter((slug) => !keptLayers.includes(slug))];
+      });
     }
-  }, [tab, previousTab, defaultLayerSlugs, setMapLayers, getDefaultLayersForTab]);
+  }, [tab, previousTab, layersToKeep, defaultLayerSlugs, setMapLayers, getDefaultLayersForTab]);
 }

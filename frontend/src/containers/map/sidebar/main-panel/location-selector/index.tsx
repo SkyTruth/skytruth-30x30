@@ -13,7 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { CUSTOM_REGION_CODE, isExcludedFromCustomRegion } from '@/containers/map/constants';
 import { useSyncCustomRegion } from '@/containers/map/content/map/sync-settings';
 import { popupAtom } from '@/containers/map/store';
-import useCustomRegionType from '@/hooks/use-custom-region-type';
+import useCustomRegionType, { getCustomRegionType } from '@/hooks/use-custom-region-type';
 import { useFeatureFlag } from '@/hooks/use-feature-flag';
 import useLocationName from '@/hooks/use-location-name';
 import { cn } from '@/lib/classnames';
@@ -134,6 +134,7 @@ const LocationSelector: FCWithMessages<LocationSelectorProps> = ({
         setCustomRegionLocations(new Set());
         customRegionEngaged({
           action: CustomRegionActions.Clear,
+          region_type: customRegionType ?? undefined,
         });
       } else {
         const newLocs = new Set(customRegionLocations);
@@ -146,14 +147,16 @@ const LocationSelector: FCWithMessages<LocationSelectorProps> = ({
           action = CustomRegionActions.Add;
         }
         setCustomRegionLocations(newLocs);
+        const locationType = locationsData.find((location) => location.code === code)?.type;
         customRegionEngaged({
           action,
           country: code,
           custom_region: [...newLocs],
+          region_type: getCustomRegionType(locationType),
         });
       }
     },
-    [customRegionLocations, setCustomRegionLocations]
+    [customRegionLocations, setCustomRegionLocations, customRegionType, locationsData]
   );
 
   const handleToggleCustomRegion = useCallback(() => {
@@ -165,6 +168,7 @@ const LocationSelector: FCWithMessages<LocationSelectorProps> = ({
       customRegionEngaged({
         action: customRegionLocations?.size ? CustomRegionActions.View : CustomRegionActions.Create,
         custom_region: customRegionLocations?.size ? [...customRegionLocations] : [],
+        region_type: customRegionType ?? undefined,
       });
     } else {
       if (locationsFilter === 'customRegion') {
@@ -174,11 +178,13 @@ const LocationSelector: FCWithMessages<LocationSelectorProps> = ({
       customRegionEngaged({
         action: CustomRegionActions.Close,
         custom_region: customRegionLocations?.size ? [...customRegionLocations] : [],
+        region_type: customRegionType ?? undefined,
       });
     }
   }, [
     currentLocation,
     customRegionLocations,
+    customRegionType,
     handleLocationSelected,
     isCustomRegionActive,
     locationsFilter,
