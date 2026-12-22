@@ -100,7 +100,7 @@ const LegendItem: FCWithMessages<LegendItemsProps> = ({ config, paramsConfig }) 
             <li
               key={`${value}`}
               className={cn('flex items-start space-x-2 p-1 text-xs', {
-                'mb-1 border-b border-gray-300 pb-2': divider_after,
+                'mb-1 mr-[7px] border-b border-gray-300 pb-2': divider_after,
               })}
             >
               <div
@@ -126,7 +126,7 @@ const LegendItem: FCWithMessages<LegendItemsProps> = ({ config, paramsConfig }) 
               <li
                 key={`${value}`}
                 className={cn('flex items-start space-x-2 p-1', {
-                  'mb-1 border-b border-gray-300 pb-2': divider_after,
+                  'mb-1 mr-[7px] border-b border-gray-300 pb-2': divider_after,
                 })}
               >
                 <span className="h-[18px] w-[18px] shrink-0">
