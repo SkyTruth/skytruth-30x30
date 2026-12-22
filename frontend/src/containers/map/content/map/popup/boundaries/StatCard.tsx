@@ -12,7 +12,7 @@ import { cn } from '@/lib/classnames';
 import { formatKM } from '@/lib/utils/formats';
 
 import { useSyncCustomRegion } from '../../sync-settings';
-import { POPUP_BUTTON_CONTENT_BY_SOURCE, CUSTOM_REGION_TYPE_BY_SOURCE } from '../constants';
+import { CUSTOM_REGION_TYPE_BY_SOURCE } from '../constants';
 
 import type { FormattedStat } from './hooks';
 interface StatCardProps {
@@ -130,7 +130,7 @@ const StatCard: FC<StatCardProps> = ({
         data-heap="popup-open-insights"
         onClick={() => handleLocationSelected(iso)}
       >
-        {t(POPUP_BUTTON_CONTENT_BY_SOURCE[source?.['id']])}
+        {t('open-insights')}
       </button>
     </>
   );

@@ -16,8 +16,10 @@ import { sharedMarineAreaCountriesAtom } from '@/containers/map/store';
 import { useSyncMapContentSettings } from '@/containers/map/sync-settings';
 import useCustomRegionType from '@/hooks/use-custom-region-type';
 import useLocationName from '@/hooks/use-location-name';
-import useMapDefaultLayers, { NO_LAYERS_TO_KEEP } from '@/hooks/use-map-default-layers';
-import useMapLocationLayers, { BOUNDARY_LAYER_SLUGS } from '@/hooks/use-map-location-layers';
+import useMapDefaultLayers, {
+  BOUNDARY_LAYER_SLUGS,
+  NO_LAYERS,
+} from '@/hooks/use-map-default-layers';
 import useScrollPosition from '@/hooks/use-scroll-position';
 import useMapLocationBounds from '@/hooks/useMapLocationBounds';
 import { cn } from '@/lib/classnames';
@@ -168,13 +170,13 @@ const SidebarDetails: FCWithMessages = () => {
 
   // Seas have no terrestrial counterpart layer, so keep the sea boundary on
   // if its turned on.
-  useMapDefaultLayers(isSeas ? BOUNDARY_LAYER_SLUGS.sea.marine : NO_LAYERS_TO_KEEP);
+  useMapDefaultLayers({
+    location: titleCountry,
+    layersToKeep: isSeas ? BOUNDARY_LAYER_SLUGS.sea.marine : NO_LAYERS,
+  });
 
   // Update the map's position based on the location
   useMapLocationBounds();
-
-  // Show the location's boundaries on top of the map
-  useMapLocationLayers(titleCountry);
 
   return (
     <Tabs value={tab} onValueChange={handleTabChange} className="flex h-full w-full flex-col">

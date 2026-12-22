@@ -6,15 +6,44 @@ import { usePreviousImmediate } from 'rooks';
 
 import { useSyncMapLayers } from '@/containers/map/content/map/sync-settings';
 import { useSyncMapContentSettings } from '@/containers/map/sync-settings';
+import { Location } from '@/types/generated/strapi.schemas';
 
 import useDatasetsByEnvironment from './use-datasets-by-environment';
 
-export const NO_LAYERS_TO_KEEP: string[] = [];
+export const NO_LAYERS: string[] = [];
 
-export default function useMapDefaultLayers(layersToKeep = NO_LAYERS_TO_KEEP) {
+export const BOUNDARY_LAYER_SLUGS: Record<
+  'region' | 'country' | 'sea',
+  Record<'terrestrial' | 'marine', string[]>
+> = {
+  region: { terrestrial: ['trr'], marine: ['mrr'] },
+  country: { terrestrial: ['cnt'], marine: ['eez'] },
+  sea: { terrestrial: ['bow'], marine: ['bow'] },
+};
+
+const getBoundaryLayerSlugs = (locationType: string, tab: string): string[] => {
+  const layers = BOUNDARY_LAYER_SLUGS[locationType];
+  if (!layers) return [];
+  if (tab === 'summary') return [...new Set([...layers.terrestrial, ...layers.marine])];
+  return layers[tab] ?? [];
+};
+
+type MapDefaultLayersOptions = {
+  /** Its boundary layers for the current tab go on top of the map */
+  location?: Pick<Location, 'code' | 'type'>;
+  /** Kept on tab switch, but only if already on the map */
+  layersToKeep?: string[];
+};
+
+export default function useMapDefaultLayers({
+  location,
+  layersToKeep = NO_LAYERS,
+}: MapDefaultLayersOptions = {}) {
+  const { query } = useRouter();
+  const { locationCode = 'GLOB' } = query;
+
   const [, setMapLayers] = useSyncMapLayers();
   const [{ tab }] = useSyncMapContentSettings();
-  const { query } = useRouter();
 
   const previousTab = usePreviousImmediate(tab);
 
@@ -22,6 +51,13 @@ export default function useMapDefaultLayers(layersToKeep = NO_LAYERS_TO_KEEP) {
 
   const hasInitialLayersParamRef = useRef(query.layers !== undefined);
   const hasSetInitialDefaultsRef = useRef(false);
+  const previousLocationCodeRef = useRef(locationCode);
+  const pendingLocationChangeRef = useRef(false);
+
+  const boundaryLayerSlugs = useMemo(
+    () => getBoundaryLayerSlugs(location?.type, tab),
+    [location?.type, tab]
+  );
 
   const defaultLayerSlugs = useMemo(() => {
     const datasetsDefaultLayerIds = (datasets = []) => {
@@ -91,8 +127,34 @@ export default function useMapDefaultLayers(layersToKeep = NO_LAYERS_TO_KEEP) {
       const defaultLayers = getDefaultLayersForTab(tab);
       setMapLayers((activeLayers) => {
         const keptLayers = activeLayers.filter((slug) => layersToKeep.includes(slug));
-        return [...keptLayers, ...defaultLayers.filter((slug) => !keptLayers.includes(slug))];
+        return [...new Set([...boundaryLayerSlugs, ...keptLayers, ...defaultLayers])];
       });
     }
-  }, [tab, previousTab, layersToKeep, defaultLayerSlugs, setMapLayers, getDefaultLayersForTab]);
+  }, [
+    tab,
+    previousTab,
+    layersToKeep,
+    boundaryLayerSlugs,
+    defaultLayerSlugs,
+    setMapLayers,
+    getDefaultLayersForTab,
+  ]);
+
+  // Puts the location's boundary layers on top once a newly navigated-to location has loaded
+  useEffect(() => {
+    if (locationCode !== previousLocationCodeRef.current) {
+      pendingLocationChangeRef.current = true;
+    }
+    previousLocationCodeRef.current = locationCode;
+
+    if (!pendingLocationChangeRef.current || location?.code !== locationCode) return;
+    pendingLocationChangeRef.current = false;
+
+    if (!boundaryLayerSlugs.length) return;
+
+    setMapLayers((activeLayers) => [
+      ...boundaryLayerSlugs,
+      ...activeLayers.filter((slug) => !boundaryLayerSlugs.includes(slug)),
+    ]);
+  }, [locationCode, location?.code, boundaryLayerSlugs, setMapLayers]);
 }
