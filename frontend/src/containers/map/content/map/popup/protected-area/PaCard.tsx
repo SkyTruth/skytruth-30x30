@@ -100,6 +100,7 @@ const PaCard: FCWithMessages<{ pa: MergedPa; showName?: boolean }> = ({ pa, show
           href={protectedPlanetUrl(pa)}
           target="_blank"
           rel="noopener noreferrer"
+          data-heap="popup-view-on-protected-planet"
           className="block font-semibold underline"
         >
           {t('view-on-protected-planet')}
@@ -110,6 +111,7 @@ const PaCard: FCWithMessages<{ pa: MergedPa; showName?: boolean }> = ({ pa, show
           href={mpatlasUrl(pa.zoneId)}
           target="_blank"
           rel="noopener noreferrer"
+          data-heap="popup-view-on-mpatlas"
           className="block font-semibold underline"
         >
           {t('view-on-mpatlas')}
@@ -117,7 +119,7 @@ const PaCard: FCWithMessages<{ pa: MergedPa; showName?: boolean }> = ({ pa, show
       )}
       {pa.zones && (
         <details>
-          <summary className="cursor-pointer font-semibold">
+          <summary className="cursor-pointer font-semibold" data-heap="popup-mpatlas-zones-toggle">
             {t('mpatlas-zones', { count: pa.zones.length })}
           </summary>
           <ul className="mt-1 max-h-40 space-y-1 overflow-y-auto pl-4">
@@ -127,6 +129,7 @@ const PaCard: FCWithMessages<{ pa: MergedPa; showName?: boolean }> = ({ pa, show
                   href={mpatlasUrl(zone.id)}
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-heap="popup-mpatlas-zone-link"
                   className="underline"
                 >
                   {zone.name ?? zone.id}
