@@ -7,6 +7,7 @@ import CardAccordion from '../CardAccordion';
 import {
   useClickedProtectedAreas,
   useMergedProtectedAreas,
+  useProtectedAreaPopupImpressed,
   useProtectedAreaRecords,
 } from './hooks';
 import PaCard from './PaCard';
@@ -14,9 +15,11 @@ import PaCard from './PaCard';
 const ProtectedAreaPopup: FCWithMessages<{ layerSlug: string }> = () => {
   const t = useTranslations('containers.map');
 
-  const clicked = useClickedProtectedAreas();
+  const click = useClickedProtectedAreas();
+  const { clicked } = click;
   const { rows, isFetching } = useProtectedAreaRecords(clicked);
   const mergedPas = useMergedProtectedAreas(clicked, rows);
+  useProtectedAreaPopupImpressed(click, mergedPas, isFetching);
 
   if (!clicked.length) return null;
 
