@@ -24,7 +24,7 @@ const LayersToolbox: FCWithMessages = () => {
 
   const [controlEl] = useState(() => {
     const el = document.createElement('div');
-    el.className = 'mapboxgl-ctrl legend-ctrl';
+    el.className = 'mapboxgl-ctrl legend-ctrl max-lg:hidden';
     return el;
   });
   useControl(() => ({ onAdd: () => controlEl, onRemove: () => controlEl.remove() }), {

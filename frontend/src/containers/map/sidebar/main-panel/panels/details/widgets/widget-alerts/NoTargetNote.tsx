@@ -36,7 +36,7 @@ const NoTargetNote: FCWithMessages<NoTargetNoteProps> = ({ environment, location
   if (!isSingleCountry) return null;
 
   return (
-    <p className="mt-2 text-xs">
+    <p className="mt-2 text-xs max-lg:text-sm">
       <span className="relative top-px">
         {environment === 'marine' ? t('no-marine-target') : t('no-terrestrial-target')}
       </span>

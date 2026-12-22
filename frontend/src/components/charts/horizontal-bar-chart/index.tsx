@@ -76,7 +76,7 @@ const HorizontalBarChart: FCWithMessages<HorizontalBarChartProps> = ({
           })}
         </div>
       </div>
-      <span className="text-xs">
+      <span className="text-xs max-lg:text-sm">
         {t('marine-protected-area', {
           protectedArea: formatKM(locale, protectedArea),
           totalArea: formatKM(locale, totalArea),

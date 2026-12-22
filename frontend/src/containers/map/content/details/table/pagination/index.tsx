@@ -18,8 +18,8 @@ const Pagination = <TData extends RowData>({
   const t = useTranslations('containers.map');
 
   return (
-    <div className="relative flex shrink-0 items-center justify-end p-3">
-      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 font-mono text-xs">
+    <div className="relative flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 p-3 xl:justify-end">
+      <div className="font-mono text-xs xl:absolute xl:left-1/2 xl:top-1/2 xl:-translate-x-1/2 xl:-translate-y-1/2">
         {t('results-out-of', {
           startIndex: pagination.pageIndex * pagination.pageSize + 1,
           endIndex: Math.min(pagination.pageSize * (1 + pagination.pageIndex), rowCount),

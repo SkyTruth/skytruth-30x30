@@ -101,6 +101,15 @@ export const Map: FC<CustomMapProps> = ({
   }, [mapRef, bounds, handleFitBounds]);
 
   useEffect(() => {
+    if (!mapRef) return undefined;
+
+    const resizeObserver = new ResizeObserver(() => mapRef.resize());
+    resizeObserver.observe(mapRef.getContainer());
+
+    return () => resizeObserver.disconnect();
+  }, [mapRef]);
+
+  useEffect(() => {
     setLocalViewState((prevViewState) => ({
       ...prevViewState,
       ...viewState,

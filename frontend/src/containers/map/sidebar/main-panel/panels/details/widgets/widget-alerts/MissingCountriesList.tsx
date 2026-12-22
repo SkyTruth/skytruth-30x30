@@ -35,7 +35,7 @@ const MissingCountriesList: FCWithMessages<MissingCountriesListProps> = ({ count
     return null;
   }
   return (
-    <div className="mt-2 text-xs">
+    <div className="mt-2 text-xs max-lg:text-sm">
       {'* ' + t('no-data-for') + ' '}
       {locations.map(
         (loc, idx) => getLocationName(loc) + `${idx !== locations.length - 1 ? ', ' : ''}`

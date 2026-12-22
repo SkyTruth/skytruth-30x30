@@ -1,7 +1,8 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { useRouter } from 'next/router';
 
+import { useAtom } from 'jotai';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
@@ -9,6 +10,7 @@ import Icon from '@/components/ui/icon';
 import GlobalRegionalTable from '@/containers/map/content/details/tables/global-regional';
 import NationalHighSeasTable from '@/containers/map/content/details/tables/national-highseas';
 import { getTableLocationType } from '@/containers/map/content/details/utils';
+import { detailsTriggerAtom } from '@/containers/map/store';
 import { useSyncMapContentSettings } from '@/containers/map/sync-settings';
 import useLocationName from '@/hooks/use-location-name';
 import CloseIcon from '@/styles/icons/close.svg';
@@ -60,6 +62,22 @@ const MapDetails: FCWithMessages = () => {
       },
     }
   );
+
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const [detailsTrigger, setDetailsTrigger] = useAtom(detailsTriggerAtom);
+  const detailsTriggerRef = useRef(detailsTrigger);
+
+  useEffect(() => {
+    const trigger = detailsTriggerRef.current;
+    if (!trigger) return undefined;
+
+    headingRef.current?.focus();
+
+    return () => {
+      setDetailsTrigger(null);
+      if (!document.activeElement || document.activeElement === document.body) trigger.focus();
+    };
+  }, [setDetailsTrigger]);
 
   const handleOnCloseClick = useCallback(() => {
     setSettings((prevSettings) => ({ ...prevSettings, showDetails: false }));
@@ -149,7 +167,9 @@ const MapDetails: FCWithMessages = () => {
     <div className="flex h-full w-full flex-col overflow-hidden bg-white px-4 py-4 md:px-6">
       <div className="mb-8 flex shrink-0 gap-8 md:justify-between">
         <span className="max-w-xl">
-          <h2 className="text-4xl font-extrabold">{table.title}</h2>
+          <h2 ref={headingRef} tabIndex={-1} className="text-4xl font-extrabold outline-none">
+            {table.title}
+          </h2>
         </span>
         <Button
           variant="text-link"

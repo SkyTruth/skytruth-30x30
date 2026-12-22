@@ -1,4 +1,12 @@
-import { ComponentProps, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ComponentProps,
+  CSSProperties,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import { useMap } from 'react-map-gl';
 
@@ -22,7 +30,9 @@ import {
   drawStateAtom,
   layersInteractiveAtom,
   layersInteractiveIdsAtom,
+  mapButtonsSizeAtom,
   mapTypeAtom,
+  mobilePanelSizeAtom,
   popupAtom,
 } from '@/containers/map/store';
 import useMapBounds from '@/hooks/useMapBounds';
@@ -59,6 +69,23 @@ const MainMap: FCWithMessages = () => {
   const layersInteractive = useAtomValue(layersInteractiveAtom);
   const layersInteractiveIds = useAtomValue(layersInteractiveIdsAtom);
   const mapType = useAtomValue(mapTypeAtom);
+  const mobilePanelSize = useAtomValue(mobilePanelSizeAtom);
+  const [mapButtonsSize, setMapButtonsSize] = useAtom(mapButtonsSizeAtom);
+
+  const mapButtonsObserverRef = useRef<ResizeObserver | null>(null);
+  const mapButtonsRef = useCallback(
+    (buttons: HTMLDivElement | null) => {
+      mapButtonsObserverRef.current?.disconnect();
+      if (!buttons) return;
+
+      mapButtonsObserverRef.current = new ResizeObserver(() => {
+        if (!buttons.offsetHeight) return;
+        setMapButtonsSize({ width: buttons.offsetWidth, height: buttons.offsetHeight });
+      });
+      mapButtonsObserverRef.current.observe(buttons);
+    },
+    [setMapButtonsSize]
+  );
 
   const [popup, setPopup] = useAtom(popupAtom);
 
@@ -286,6 +313,11 @@ const MainMap: FCWithMessages = () => {
   return (
     <div
       className="absolute left-0 h-full w-full border-b border-r border-black"
+      style={
+        mobilePanelSize === 'expanded'
+          ? ({ '--map-buttons-width': `${mapButtonsSize.width}px` } as CSSProperties)
+          : undefined
+      }
       data-screenshot="map"
     >
       <Map
@@ -304,8 +336,14 @@ const MainMap: FCWithMessages = () => {
           <Popup />
           <LabelsManager />
           <LayersToolbox />
-          <ZoomControls />
-          {mapType === MapTypes.ConservationBuilder ? <Screenshot /> : null} <DrawControls />
+          <div
+            ref={mapButtonsRef}
+            className="absolute right-0 top-0 z-10 flex flex-col items-end gap-2"
+          >
+            <ZoomControls />
+            {mapType === MapTypes.ConservationBuilder ? <Screenshot /> : null}
+          </div>
+          <DrawControls />
           <LayerManager cursor={cursor} />
           <Modelling />
           <Attributions />

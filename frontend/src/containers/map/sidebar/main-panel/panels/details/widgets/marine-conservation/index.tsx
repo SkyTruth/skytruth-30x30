@@ -197,7 +197,7 @@ const MarineConservationWidget: FCWithMessages<MarineConservationWidgetProps> = 
                 percentage: stats?.protectedPercentage,
               })}
             </span>
-            <span className="space-x-1 text-xs">
+            <span className="space-x-1 text-xs max-lg:text-sm">
               <span>
                 {t('marine-protected-area', {
                   protectedArea: stats?.protectedArea,

@@ -18,6 +18,12 @@
   @apply order-last !mb-0;
 }
 
+@media not all and screen(lg) {
+  .mapboxgl-ctrl-bottom-right {
+    right: calc(var(--map-buttons-width, 0px) + 0.625rem) !important;
+  }
+}
+
 .mapboxgl-ctrl-attrib-button {
   @apply !bottom-0 !top-auto !bg-transparent !p-0;
 }
