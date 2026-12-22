@@ -125,6 +125,34 @@ def test_protected_and_outside_pixels_become_nodata(
     assert counts[0] == 100
 
 
+def test_each_tile_carries_its_pixel_count_per_class(
+    mock_raster, mock_raster_country, mock_raster_pa
+):
+    """The counts match the tile's pixels, nodata aside."""
+    tiles = _tiles(mock_raster_country, mock_raster_pa, mock_raster)
+
+    for wkb, values, counts in zip(
+        tiles["rast"], tiles["class_values"], tiles["class_counts"], strict=True
+    ):
+        _, _, nodata, pixels = _decode_tile(wkb)
+        present, present_counts = np.unique(pixels[pixels != nodata], return_counts=True)
+        assert list(values) == present.tolist()
+        assert list(counts) == present_counts.tolist()
+
+
+def test_class_zero_is_counted_when_it_is_not_nodata(
+    mock_raster, mock_raster_country, mock_raster_pa
+):
+    """Other corals are pixel value 0, with nodata 255."""
+    tiles = _tiles(mock_raster_country, mock_raster_pa, mock_raster)
+
+    totals = {}
+    for values, counts in zip(tiles["class_values"], tiles["class_counts"], strict=True):
+        for value, count in zip(values, counts, strict=True):
+            totals[value] = totals.get(value, 0) + count
+    assert totals == {0: 100, 1: 50}
+
+
 def test_tiles_holding_only_nodata_are_dropped(mock_raster, mock_raster_country, no_pas):
     """Of the four 16-pixel tiles over the country, only the two holding a class block
     have any habitat."""
@@ -179,7 +207,7 @@ def test_a_location_outside_the_raster_has_no_tiles(mock_raster, no_pas):
     tiles = _tiles(far, no_pas, mock_raster)
 
     assert tiles.empty
-    assert list(tiles.columns) == ["location", "rast"]
+    assert list(tiles.columns) == ["location", "rast", "class_values", "class_counts"]
 
 
 @pytest.fixture

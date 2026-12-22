@@ -94,6 +94,8 @@ def process_location_raster_tiles(
     chunk's tiles are written as their own row group, so memory holds one chunk's
     tiles at a time however large the location.
 
+    Each tile also stores its pixel count per class.
+
     Parameters
     ----------
     location_area : gpd.GeoDataFrame
@@ -103,8 +105,9 @@ def process_location_raster_tiles(
     raster_path : str
         Path to a single-band uint8 habitat raster with a nodata value.
     out_path : str
-        Local path of the Parquet file written, with columns "location" and "rast",
-        the latter as PostGIS raster WKB.
+        Local path of the Parquet file written, with columns "location", "rast"
+        (PostGIS raster WKB), "class_values" (the tile's pixel values, nodata aside)
+        and "class_counts" (the pixel count for each value).
     tile_size_pixels : int
         Edge length in pixels of each tile written.
     chunk_size_pixels : int
@@ -116,7 +119,14 @@ def process_location_raster_tiles(
         Number of tiles written; 0 when the location holds no unprotected habitat.
     """
     location = location_area["location"].iloc[0]
-    schema = pyarrow.schema([("location", pyarrow.string()), ("rast", pyarrow.binary())])
+    schema = pyarrow.schema(
+        [
+            ("location", pyarrow.string()),
+            ("rast", pyarrow.binary()),
+            ("class_values", pyarrow.list_(pyarrow.uint8())),
+            ("class_counts", pyarrow.list_(pyarrow.int32())),
+        ]
+    )
     n_tiles = 0
 
     with rasterio.open(raster_path) as src, pq.ParquetWriter(out_path, schema) as writer:
@@ -128,18 +138,27 @@ def process_location_raster_tiles(
         ):
             pixels[~(in_location & ~in_pa)] = nodata
 
-            rasts = []
+            rasts, class_values, class_counts = [], [], []
             for row in range(0, pixels.shape[0], tile_size_pixels):
                 for col in range(0, pixels.shape[1], tile_size_pixels):
                     tile = pixels[row : row + tile_size_pixels, col : col + tile_size_pixels]
-                    if (tile == nodata).all():
+                    counts = np.bincount(tile[tile != nodata], minlength=256)
+                    values = np.flatnonzero(counts)
+                    if values.size == 0:
                         continue
                     tile_window = Window(col, row, tile.shape[1], tile.shape[0])
                     tile_transform = window_transform(tile_window, chunk_transform)
                     rasts.append(raster_tile_wkb(tile, tile_transform, srid, nodata))
+                    class_values.append(values.tolist())
+                    class_counts.append(counts[values].tolist())
 
             if rasts:
-                chunk_tiles = {"location": [location] * len(rasts), "rast": rasts}
+                chunk_tiles = {
+                    "location": [location] * len(rasts),
+                    "rast": rasts,
+                    "class_values": class_values,
+                    "class_counts": class_counts,
+                }
                 writer.write_table(pyarrow.table(chunk_tiles, schema=schema))
                 n_tiles += len(rasts)
 

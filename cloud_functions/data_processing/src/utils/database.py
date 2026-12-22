@@ -165,14 +165,17 @@ def update_cb_raster(table_name, gcs_dir, verbose: bool = False, batch_size: int
     live table in one short transaction, so the API keeps reading the previous
     tiles until the new ones are ready.
 
+    Each tile also stores its pixel count per class and its pixel area, which
+    PostGIS calculates on load.
+
     Parameters
     ----------
     table_name : str
       Name of the table to update.
     gcs_dir : str
-      GCS folder holding one Parquet per location, with "location" and "rast"
-      columns, the latter as PostGIS raster WKB. Each file is streamed from GCS
-      in batches of ``batch_size`` tiles, so no file is held whole in memory.
+      GCS folder holding one Parquet per location, as written by
+      ``process_location_raster_tiles``. Each file is streamed from GCS in batches
+      of ``batch_size`` tiles, so no file is held whole in memory.
     verbose : bool
       Whether to print progress messages.
     batch_size : int
@@ -189,7 +192,18 @@ def update_cb_raster(table_name, gcs_dir, verbose: bool = False, batch_size: int
 
         with conn.cursor() as cursor:
             cursor.execute(f"DROP TABLE IF EXISTS data.{intermediate};")
-            cursor.execute(f"CREATE TABLE data.{intermediate} (location TEXT, rast raster);")
+            cursor.execute(f"""
+                CREATE TABLE data.{intermediate} (
+                    location TEXT,
+                    rast raster,
+                    class_values SMALLINT[],
+                    class_counts INTEGER[],
+                    pixel_area_km2 DOUBLE PRECISION GENERATED ALWAYS AS (
+                        ST_Area(ST_Envelope(rast)::geography) / 1e6
+                        / (ST_Width(rast) * ST_Height(rast))
+                    ) STORED
+                );
+            """)
             conn.commit()
 
             # Upload data to PostgreSQL, streaming the tiles as hex WKB
@@ -198,15 +212,23 @@ def update_cb_raster(table_name, gcs_dir, verbose: bool = False, batch_size: int
             for blob in tqdm(blobs, disable=not verbose):
                 with (
                     blob.open("rb") as parquet,
-                    cursor.copy(f"COPY data.{intermediate} (location, rast) FROM STDIN") as copy,
+                    cursor.copy(
+                        f"COPY data.{intermediate} (location, rast, class_values, class_counts) "
+                        "FROM STDIN"
+                    ) as copy,
                 ):
                     for batch in pq.ParquetFile(parquet).iter_batches(
-                        batch_size=batch_size, columns=["location", "rast"]
+                        batch_size=batch_size,
+                        columns=["location", "rast", "class_values", "class_counts"],
                     ):
-                        for location, rast in zip(
-                            batch["location"].to_pylist(), batch["rast"].to_pylist(), strict=True
+                        for location, rast, values, counts in zip(
+                            batch["location"].to_pylist(),
+                            batch["rast"].to_pylist(),
+                            batch["class_values"].to_pylist(),
+                            batch["class_counts"].to_pylist(),
+                            strict=True,
                         ):
-                            copy.write_row((location, rast.hex()))
+                            copy.write_row((location, rast.hex(), values, counts))
 
             # Add primary key
             cursor.execute(f"ALTER TABLE data.{intermediate} ADD COLUMN id SERIAL PRIMARY KEY;")
