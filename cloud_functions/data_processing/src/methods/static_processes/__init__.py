@@ -1,3 +1,6 @@
+from src.methods.static_processes.climate_resilient_corals_raster import (
+    process_climate_resilient_corals_raster,
+)
 from src.methods.static_processes.eez import (
     process_eez_geoms,
     process_eez_land_union,
@@ -24,6 +27,7 @@ __all__ = [
     "download_marine_habitats",
     "process_marine_habitat_geoms",
     "process_mangrove_raster",
+    "process_climate_resilient_corals_raster",
     # Terrestrial biome
     "generate_terrestrial_biome_stats_country",
     "process_terrestrial_biome_raster",
