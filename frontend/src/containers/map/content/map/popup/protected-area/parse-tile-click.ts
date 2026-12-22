@@ -36,6 +36,19 @@ export const letterParcelId = (id: string) => {
   return match ? `${match[1]}_${String.fromCharCode(64 + Number(match[2]))}` : undefined;
 };
 
+// The WDPCA folded some zoned sites into one unsuffixed record (`1850`), so a
+// converted MPAtlas id (`1850_1`) can name a parcel Protected Planet no longer has.
+export const resolveParcelId = (
+  { wdpaPId, wdpaid }: Pick<ClickedPa, 'wdpaPId' | 'wdpaid'>,
+  protectedPlanetParcelIds: Set<string>
+) =>
+  wdpaPId &&
+  wdpaid &&
+  !protectedPlanetParcelIds.has(wdpaPId) &&
+  protectedPlanetParcelIds.has(wdpaid)
+    ? wdpaid
+    : wdpaPId;
+
 // The pipeline's conversion of MPAtlas's raw establishment stage to the DB slug.
 const ESTABLISHMENT_STAGE_SLUGS: Record<string, string> = {
   'actively managed': 'actively-managed',

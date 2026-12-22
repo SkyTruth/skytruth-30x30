@@ -117,7 +117,7 @@ export const useClickedProtectedAreas = (): ClickedPa[] => {
 export const useProtectedAreaRecords = (clicked: ClickedPa[]) => {
   const filters = useMemo(() => {
     const parcelIds = clicked
-      .flatMap((pa) => (pa.wdpaPId ? [pa.wdpaPId, letterParcelId(pa.wdpaPId)] : []))
+      .flatMap((pa) => (pa.wdpaPId ? [pa.wdpaPId, letterParcelId(pa.wdpaPId), pa.wdpaid] : []))
       .filter(Boolean);
     const siteIds = clicked
       .filter((pa) => !pa.wdpaPId)

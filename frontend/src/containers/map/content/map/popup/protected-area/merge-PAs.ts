@@ -10,6 +10,7 @@ import {
   normalizeParcelId,
   paKeyOf,
   readTileLocations,
+  resolveParcelId,
 } from './parse-tile-click';
 
 /**
@@ -68,7 +69,7 @@ const mergeParcelGroup = (id: string, group: Pa[], context: MergeContext): Merge
   return {
     id,
     wdpaid: normalizeId(group[0].wdpaid) ?? '',
-    wdpaPId: normalizeParcelId(group[0].wdpa_p_id),
+    wdpaPId: normalizeParcelId(baseRow.wdpa_p_id),
     name: (zoneRow ?? baseRow).name,
     area: (zoneRow ?? baseRow).area,
     protectionStatus: protectionStatus && {
@@ -134,10 +135,26 @@ export const mergeProtectedAreas = (
   clicked: ClickedPa[],
   context: MergeContext
 ): MergedPa[] => {
-  const rowPaKey = (row: Pa) =>
-    paKeyOf({ wdpaPId: normalizeParcelId(row.wdpa_p_id), wdpaid: normalizeId(row.wdpaid) });
+  const protectedPlanetParcelIds = new Set(
+    rows
+      .filter((row) => row.data_source?.slug === 'protected-planet')
+      .map((row) => normalizeId(row.wdpa_p_id))
+      .filter(Boolean)
+  );
+  const resolvedClicked = clicked.map((pa) => ({
+    ...pa,
+    wdpaPId: resolveParcelId(pa, protectedPlanetParcelIds),
+  }));
+  const rowPaKey = (row: Pa) => {
+    const wdpaid = normalizeId(row.wdpaid);
+    const wdpaPId = normalizeParcelId(row.wdpa_p_id);
+    return paKeyOf({
+      wdpaPId: resolveParcelId({ wdpaPId, wdpaid }, protectedPlanetParcelIds),
+      wdpaid,
+    });
+  };
 
-  const cards = [...clickedCards(clicked, cardKey).entries()].flatMap(([id, pa]) => {
+  const cards = [...clickedCards(resolvedClicked, cardKey).entries()].flatMap(([id, pa]) => {
     const paKey = paKeyOf(pa);
     const parcelRows = paKey ? rows.filter((row) => rowPaKey(row) === paKey) : [];
     const siteRows = parcelRows.filter((row) => !normalizeId(row.zone_id));
