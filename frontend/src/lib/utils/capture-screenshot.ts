@@ -75,11 +75,11 @@ export async function buildScreenshotDataUrl(options: ScreenshotOptions): Promis
   const legendEl = document.querySelector<HTMLElement>('[data-screenshot="legend"]');
   const legendScrollContainer = legendEl?.querySelector<HTMLElement>('.overflow-y-auto');
 
-  const prevLegendVisibility = legendEl?.style.visibility ?? '';
+  const prevLegendDisplay = legendEl?.style.display ?? '';
   const prevScrollStyle = legendScrollContainer?.style.cssText ?? '';
 
   if (!includeLegend && legendEl) {
-    legendEl.style.visibility = 'hidden';
+    legendEl.style.display = 'none';
   } else if (includeLegend && legendScrollContainer) {
     const mapHeight = mapEl.offsetHeight;
     legendScrollContainer.style.maxHeight = `${mapHeight}px`;
@@ -120,7 +120,7 @@ export async function buildScreenshotDataUrl(options: ScreenshotOptions): Promis
   } finally {
     restoreMapSvgs();
     if (!includeLegend && legendEl) {
-      legendEl.style.visibility = prevLegendVisibility;
+      legendEl.style.display = prevLegendDisplay;
     }
     if (legendScrollContainer) {
       legendScrollContainer.style.cssText = prevScrollStyle;
