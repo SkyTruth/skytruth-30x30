@@ -100,5 +100,5 @@ jobs:
         run: |
           jq -r 'keys[]' cloudrun_jobs/data_processing/src/core/methods.json \
             | tr '_' '-' \
-            | xargs -P 10 -I {} gcloud run jobs update "${PROJECT_NAME}-data-{}" \
+            | xargs -P 10 -I {} gcloud run jobs update "${PROJECT_NAME#x30-}-data-{}" \
                 --image "$IMAGE_URI" --region "$REGION" --project "$PROJECT_ID" --quiet
