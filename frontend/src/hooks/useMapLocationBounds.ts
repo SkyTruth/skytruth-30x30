@@ -76,11 +76,14 @@ export default function useMapLocationBounds() {
               acc.push(marine_bounds);
             }
             return acc;
-          case 'terrestrial':
-            if (terrestrial_bounds) {
-              acc.push(terrestrial_bounds);
+          case 'terrestrial': {
+            // Seas have no land, so zoom to their marine extent instead
+            const terrestrialTabBounds = terrestrial_bounds ?? marine_bounds;
+            if (terrestrialTabBounds) {
+              acc.push(terrestrialTabBounds);
             }
             return acc;
+          }
           case 'summary':
             if (marine_bounds) {
               acc.push(marine_bounds);
