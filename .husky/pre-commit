@@ -1,7 +1,12 @@
 #!/usr/bin/env sh
 . "$(dirname -- "$0")/_/husky.sh"
 
-cd ./frontend && yarn types && yarn lint --fix && yarn check-types && git add src/types/generated/
+# husky runs this with `sh -e`; commands joined with && would not stop the commit on failure
+cd ./frontend
+yarn types
+yarn lint --fix
+yarn check-types
+git add src/types/generated/
 
 # Check if there are changes in the data_processing cloud function directory
 if git diff --cached --exit-code --quiet -- ../cloud_functions/data_processing/ ; then
