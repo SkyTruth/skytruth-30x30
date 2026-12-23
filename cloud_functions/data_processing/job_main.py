@@ -1,7 +1,7 @@
 import json
 import os
-import sys
 import signal
+import sys
 import traceback
 
 from src.methods.publisher import run_from_payload
@@ -42,7 +42,7 @@ def main() -> int:
                     "message": "run_from_payload returned invalid response shape",
                     "type": type(result).__name__,
                     "value": repr(result),
-                    "method": method
+                    "method": method,
                 }
             )
             return 71
@@ -59,10 +59,11 @@ def main() -> int:
                 "message": "Unhandled exception in Cloud Run Job main",
                 "error": str(e),
                 "traceback": traceback.format_exc(),
-                "method": method
+                "method": method,
             }
         )
         return 71
+
 
 if __name__ == "__main__":
     sys.exit(main())

@@ -92,7 +92,7 @@ jobs:
 
           echo "IMAGE_URI=$IMAGE_URI" >> $GITHUB_ENV
 
-      # One job per METHOD in methods.json, named <project>-data-<method-with-hyphens>.
+      # One job per METHOD in cloudrun_jobs/data_processing/src/core/methods.json, named <project>-data-<method-with-hyphens>.
       # xargs exits non-zero if any update fails, which fails the deploy.
       - name: Point every method's job at the new image
         env:
@@ -102,3 +102,23 @@ jobs:
             | tr '_' '-' \
             | xargs -P 10 -I {} gcloud run jobs update "${PROJECT_NAME#x30-}-data-{}" \
                 --image "$IMAGE_URI" --region "$REGION" --project "$PROJECT_ID" --quiet
+
+      # TODO: Delete the next two steps in TECH-3780, which removes the old Cloud Function infrastructure once the workflow is complete.
+      - name: Build and Push the old single job's container
+        env:
+          REPOSITORY: ${{ secrets[format('{0}_DATA_REPOSITORY', steps.env.outputs.environment)] }}
+        run: |
+          LEGACY_IMAGE_URI="${{ env.GAR_LOCATION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${REPOSITORY}/${{ env.IMAGE_NAME }}-legacy:${{ github.sha }}"
+
+          docker build -f cloud_functions/data_processing/job.Dockerfile -t "$LEGACY_IMAGE_URI" cloud_functions/data_processing
+          docker push "$LEGACY_IMAGE_URI"
+
+          echo "LEGACY_IMAGE_URI=$LEGACY_IMAGE_URI" >> $GITHUB_ENV
+
+      - name: Deploy the old single job
+        uses: google-github-actions/deploy-cloudrun@v3
+        with:
+          job: ${{ secrets[format('{0}_DATA_JOB_NAME', steps.env.outputs.environment)] }}
+          image: ${{ env.LEGACY_IMAGE_URI }}
+          region: ${{ env.REGION }}
+          project_id: ${{ env.PROJECT_ID }}
