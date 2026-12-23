@@ -42,7 +42,12 @@ Type definitions and internal data fetching hooks are automatically generated vi
 
 #### Development Hooks
 
-This repo uses `husky` to manage development flow hooks. There are hooks for: `pre-commit`, `post-checkout`, and `post-merge`. These hooks ensure the code is linted and formatted, as well as ensuring that generated types are up to date and the Strapi CMS config models are all up to date. For these checks to pass you must have an accurate `.env` file in the CMS directory and have the config file synced from the Strapi back office. Please refer to the [developing strapi docs][strapi_config] and the [strapi config sync docs][strapi_config_sync] to set this up prior to branching and committing.
+This repo uses `husky` to manage development flow hooks. There are two hooks:
+
+- `pre-commit` lints and type checks the frontend. When CMS schema files are staged, it first regenerates the frontend types from the API spec that Strapi writes locally, so start the CMS on your branch before committing a schema change. A failure in any of these blocks the commit. For other changes that affect the types, such as routes or a Strapi upgrade, run `yarn types` in `frontend` yourself. The hook also formats and lints `cloud_functions/data_processing` when files there are staged.
+- `post-merge` installs dependencies when a `yarn.lock` file has changed.
+
+The hooks do not sync the Strapi CMS config. That is a manual step, described in the [strapi config sync docs][strapi_config_sync]. To set up a local CMS first, see the [developing strapi docs][strapi_config].
 
 [cloud_functions_analysis]: cloud_functions/analysis/README.md
 [cms]: cms/README.md
