@@ -2,6 +2,20 @@
 . "$(dirname -- "$0")/_/husky.sh"
 
 # husky runs this with `sh -e`; commands joined with && would not stop the commit on failure
+
+# Partially staged files are left out so their unstaged changes don't end up in the commit
+list_fully_staged_files() {
+    git diff --cached --name-only --relative --diff-filter=d | while read -r file ; do
+        if git --literal-pathspecs diff --quiet -- "$file" ; then echo "$file" ; fi
+    done
+}
+
+stage_files() {
+    if [ -n "$1" ] ; then
+        echo "$1" | git --literal-pathspecs add --pathspec-from-file=-
+    fi
+}
+
 cd ./frontend
 
 if ! git diff --cached --quiet -- ':/cms/src/*/schema.json' ':/cms/src/components/' ; then
@@ -15,7 +29,9 @@ if ! git diff --cached --quiet -- ':/cms/src/*/schema.json' ':/cms/src/component
     git add src/types/generated/
 fi
 
+FULLY_STAGED_FILES=$(list_fully_staged_files)
 yarn lint --fix
+stage_files "$FULLY_STAGED_FILES"
 yarn check-types
 
 # Check if there are changes in the data_processing cloud function directory
@@ -24,8 +40,10 @@ if git diff --cached --exit-code --quiet -- ../cloud_functions/data_processing/ 
 else
     echo "Changes detected in data_processing directory, running pre-commit hook"
     cd ../cloud_functions/data_processing
-    poetry run ruff format
+    FULLY_STAGED_FILES=$(list_fully_staged_files)
     poetry run ruff check --fix
+    poetry run ruff format
+    stage_files "$FULLY_STAGED_FILES"
     # Cloud functions requires a requirements.txt so exporting one from poetry
     poetry export -f requirements.txt --without-hashes --output requirements.txt
     git add requirements.txt
