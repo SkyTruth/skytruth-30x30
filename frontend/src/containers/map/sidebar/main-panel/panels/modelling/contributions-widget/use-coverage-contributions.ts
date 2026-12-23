@@ -33,9 +33,9 @@ const useCoverageContributions = () => {
   // TECH-3764: Clean up
   const isIhoActive = useFeatureFlag('is_iho_active');
 
-  const locationsArea = useMemo(() => modellingData?.locations_area ?? [], [modellingData]);
+  const locationsArea = useMemo(() => modellingData?.locations ?? [], [modellingData]);
   const { data: fhpData } = useFhpAnalysis(tab === 'marine');
-  const fhpLocations = tab === 'marine' ? fhpData?.locations_area : undefined;
+  const fhpLocations = tab === 'marine' ? fhpData?.locations : undefined;
   const locationCodes = useMemo(
     () => [...new Set([...locationsArea, ...(fhpLocations ?? [])].map(({ code }) => code))],
     [locationsArea, fhpLocations]

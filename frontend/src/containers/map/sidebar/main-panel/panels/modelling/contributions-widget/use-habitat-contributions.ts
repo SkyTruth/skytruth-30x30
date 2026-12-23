@@ -178,7 +178,7 @@ const useHabitatContributions = (
     const contributions = analysis.data
       ? buildContributions(
           baselines,
-          analysis.data[slug]?.locations_area ?? [],
+          analysis.data[slug]?.locations ?? [],
           seaCodes,
           BASELINE_ROUNDING
         )

@@ -28,12 +28,10 @@ import {
   drawStateAtom,
 } from '@/containers/map/store';
 import { useSyncMapContentSettings } from '@/containers/map/sync-settings';
-import { useFeatureFlag } from '@/hooks/use-feature-flag';
 import { useModellingLimitMessage } from '@/hooks/use-modelling-limit-message';
 import { FileTooLargeError, useUploadErrorMessage } from '@/hooks/use-upload-error-message';
 import { cn } from '@/lib/classnames';
 import { createCustomLayer } from '@/lib/utils/create-custom-layer';
-import { CB_API_FLAG } from '@/lib/utils/fetch-modelling';
 import {
   extractPolygons,
   convertFilesToGeojson,
@@ -68,9 +66,6 @@ const ModellingButtons: FCWithMessages<ModellingButtonsProps> = ({ className }) 
   const [customLayers, setCustomLayers] = useAtom(customLayersAtom);
   const setModellingCustomLayerId = useSetAtom(modellingCustomLayerIdAtom);
   const setBboxLocation = useSetAtom(bboxLocationAtom);
-  // TODO: TECH-3876, clean up the use_cb_api feature flag so uploads are always
-  // validated against cb_api
-  const isCbApiActive = Boolean(useFeatureFlag(CB_API_FLAG));
 
   const [customAreaError, setCustomAreaError] = useAtom(customAreaErrorAtom);
   const getLimitMessage = useModellingLimitMessage();
@@ -165,8 +160,7 @@ const ModellingButtons: FCWithMessages<ModellingButtonsProps> = ({ className }) 
               queryClient,
               tab,
               layer.id,
-              polygonFeature,
-              isCbApiActive
+              polygonFeature
             );
 
             if (!valid) {
@@ -217,7 +211,6 @@ const ModellingButtons: FCWithMessages<ModellingButtonsProps> = ({ className }) 
       getLimitMessage,
       modellingState,
       queryClient,
-      isCbApiActive,
       setCustomAreaError,
       setDrawState,
       setCustomLayers,

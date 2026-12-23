@@ -7,11 +7,10 @@ import { useSetAtom } from 'jotai';
 import { conservationStatsImpressed } from '@/components/analytics/heap';
 import { modellingAtom } from '@/containers/map/store';
 import { useSyncMapContentSettings } from '@/containers/map/sync-settings';
-import { useFeatureFlag } from '@/hooks/use-feature-flag';
 import useModellingFeature from '@/hooks/use-modelling-feature';
 import { useFhpAnalysis } from '@/hooks/use-modelling-stat';
 import useSeaCodes from '@/hooks/use-sea-codes';
-import { CB_API_FLAG, fetchModelling, getModellingQueryKey } from '@/lib/utils/fetch-modelling';
+import { fetchModelling, getModellingQueryKey } from '@/lib/utils/fetch-modelling';
 import { getModellingLimitError, getModellingLimitMessage } from '@/lib/utils/modelling-limits';
 
 const Modelling: FC = () => {
@@ -19,9 +18,6 @@ const Modelling: FC = () => {
   const setModellingState = useSetAtom(modellingAtom);
 
   const [{ tab }] = useSyncMapContentSettings();
-  // TODO: TECH-3876, clean up the use_cb_api feature flag so stats always come from
-  // cb_api
-  const isCbApiActive = Boolean(useFeatureFlag(CB_API_FLAG));
 
   const getErrorMessageKey = (req: unknown): string => {
     if (!isAxiosError(req)) return 'general-stats-error';
@@ -38,8 +34,8 @@ const Modelling: FC = () => {
   };
 
   const { isFetching, isSuccess, data } = useQuery(
-    getModellingQueryKey(tab, modellingLayerId, isCbApiActive),
-    () => fetchModelling(tab, feature, isCbApiActive),
+    getModellingQueryKey(tab, modellingLayerId),
+    () => fetchModelling(tab, feature),
     {
       enabled: Boolean(feature) && ['marine', 'terrestrial'].includes(tab),
       select: ({ data }) => data,
@@ -64,15 +60,14 @@ const Modelling: FC = () => {
 
   // On the marine tab, a shape can add only fully/highly protected area (inside an MPA that
   // isn't fully/highly protected), so wait for that analysis too and count its locations
-  const fhpAnalysis = useFhpAnalysis(isCbApiActive && tab === 'marine');
-  const hasLocations =
-    data?.locations_area?.length > 0 || fhpAnalysis.data?.locations_area?.length > 0;
+  const fhpAnalysis = useFhpAnalysis(tab === 'marine');
+  const hasLocations = data?.locations?.length > 0 || fhpAnalysis.data?.locations?.length > 0;
 
   const isStatsReady = isSuccess && !isFetching && !fhpAnalysis.isFetching;
 
   const locationCodes = useMemo(
-    () => data?.locations_area?.map(({ code }) => code) ?? [],
-    [data?.locations_area]
+    () => data?.locations?.map(({ code }) => code) ?? [],
+    [data?.locations]
   );
   const { data: seaCodes, isFetching: isFetchingSeaCodes } = useSeaCodes(locationCodes);
 

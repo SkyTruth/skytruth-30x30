@@ -86,13 +86,8 @@
       "upload-step-2-description": "Select a file from your computer that is 5Mb or smaller. Only GeoJSON, KML, KMZ, SHP (with associated files), and PRJ file types are accepted.",
       "upload-step-3-description": "For statistics calculation, files must contain at least one polygon or multipolygon with valid geometries. Files with other geometries or topology errors cannot be used for statistics, but can be added to the map as context layers.",
       "upload-step-4-description": "Uploaded layers will be added to the <b>Map Layers</b> panel, where you can select which layer to calculate statistics on by clicking on the <i></i> icon. Only layers with this icon are eligible for statistics calculation. You can also save layers to your browser to revisit later, or remove them.",
-      "marine-existing-conservation": "Existing marine conservation coverage",
-      "new-added-area": "New added area",
-      "administrative-boundary": "Administrative boundary",
       "existing-area": "Existing area",
       "added-area": "Added area",
-      "national-level-contribution": "National level contribution",
-      "global": "Global",
       "globe": "Globe",
       "national-level-section": "National Level Contribution",
       "global-section": "Global Level Contribution",
@@ -112,7 +107,6 @@
       "terrestrial-protected-area": "{protectedArea} km² out of {totalArea} km²",
       "explore-terrestrial-conservation": "Explore Terrestrial Conservation",
       "explore-marine-conservation": "Explore Marine Conservation",
-      "terrestrial-existing-conservation": "Existing terrestrial conservation coverage",
       "not-assessed": "Not assessed",
       "data-disclaimer": "Data disclaimer",
       "claimed-by": "Claimed by",
@@ -138,8 +132,7 @@
       "no-terrestrial-target": "No terrestrial target reported",
       "overlapping-eez-explainer": "Some selected countries may have overlapping EEZs (red dashed outline), which could affect statistics. <a>Reach out to us</a> to request analysis. <Button>Hide warning</Button>",
       "warning": "Warning",
-      "remove-from-custom-region": "Remove from Custom Region",
-      "global-contribution": "Global level contribution"
+      "remove-from-custom-region": "Remove from Custom Region"
     },
     "map-sidebar-layers-panel": {
       "map-layers": "Map Layers",
@@ -298,12 +291,6 @@
       "marine-protected-area": "{protectedArea} km² out of {totalArea} km²",
       "30%-target": "30% target",
       "percentage": "{percentage}%"
-    },
-    "chart-stacked-horizontal-bar": {
-      "marine-protected-area": "{protectedArea} km² out of {totalArea} km²",
-      "30%-target": "30% target",
-      "percentage": "{percentage}%",
-      "new-added-area": "{area} km² of new added area"
     },
     "chart-contribution": {
       "added": "Added",

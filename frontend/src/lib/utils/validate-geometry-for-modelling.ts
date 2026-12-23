@@ -14,14 +14,12 @@ export async function validateGeometryForModelling(
   queryClient: QueryClient,
   tab: string,
   layerId: string,
-  feature: Feature,
-  // TODO: TECH-3876, clean up the use_cb_api feature flag: remove this parameter
-  isCbApiActive: boolean
+  feature: Feature
 ): Promise<{ valid: boolean; limitError?: ModellingLimitError }> {
   try {
     await queryClient.fetchQuery(
-      getModellingQueryKey(tab, layerId, isCbApiActive),
-      () => fetchModelling(tab, feature, isCbApiActive),
+      getModellingQueryKey(tab, layerId),
+      () => fetchModelling(tab, feature),
       {
         staleTime: Infinity,
         retry: false,

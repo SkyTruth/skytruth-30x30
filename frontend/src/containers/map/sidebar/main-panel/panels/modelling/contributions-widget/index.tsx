@@ -17,7 +17,6 @@ import useCoverageContributions, { SectionStats } from './use-coverage-contribut
 import useFhpContributions from './use-fhp-contributions';
 import useHabitatContributions from './use-habitat-contributions';
 
-// TODO: TECH-3876, clean up the use_cb_api feature flag so this is the only stats panel
 const ContributionsWidget: FCWithMessages = () => {
   const t = useTranslations('containers.map-sidebar-main-panel');
   const tUploads = useTranslations('services.uploads');
