@@ -3,10 +3,20 @@
 
 # husky runs this with `sh -e`; commands joined with && would not stop the commit on failure
 cd ./frontend
-yarn types
+
+if ! git diff --cached --quiet -- ':/cms/src/*/schema.json' ':/cms/src/components/' ; then
+    API_SPEC="../cms/src/extensions/documentation/documentation/1.0.0/full_documentation.json"
+    # orval empties the generated types and still exits 0 when the spec is missing
+    if [ ! -f "$API_SPEC" ] ; then
+        echo "CMS schema changed but the API spec is missing. Start the CMS locally to create it, then commit again."
+        exit 1
+    fi
+    yarn types
+    git add src/types/generated/
+fi
+
 yarn lint --fix
 yarn check-types
-git add src/types/generated/
 
 # Check if there are changes in the data_processing cloud function directory
 if git diff --cached --exit-code --quiet -- ../cloud_functions/data_processing/ ; then
