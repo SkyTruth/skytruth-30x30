@@ -16,7 +16,7 @@
   "process_marine_habitat_geoms": {"timeout_seconds": 10800},
   "generate_terrestrial_biome_stats_country": {"timeout_seconds": 10800},
   "download_mpatlas": {},
-  "download_protected_seas": {"timeout_seconds": 10800},
+  "download_protected_seas": {"timeout_seconds": 36000},
   "download_protected_planet": {},
   "download_protected_planet_pas": {"timeout_seconds": 10800},
   "generate_iho_pa_intersections": {"timeout_seconds": 10800},
