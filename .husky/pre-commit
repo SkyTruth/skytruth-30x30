@@ -27,3 +27,9 @@ else
     # Cloud functions requires a requirements.txt so exporting one from poetry
     poetry export -f requirements.txt --without-hashes  > requirements.txt && git add requirements.txt
 fi
+
+if ! git diff --cached --quiet -- ':/cms/src/*/schema.json' ':/cms/src/*/routes/*' ':/cms/src/components/' \
+    && git diff --cached --quiet -- ':/cms/config/sync/' ; then
+    echo "Reminder: CMS schemas or routes changed without any config sync files."
+    echo "If permissions or admin settings changed too, run 'yarn cs export' in cms/ and commit the result."
+fi
