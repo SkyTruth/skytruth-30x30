@@ -328,8 +328,8 @@ def dispatch_publisher(
 
             process_marine_habitat_geoms(habitats=current, verbose=verbose)
 
-            # TODO: When we move to Workflows (TECH-3777), we can fan out to parallel
-            # rather than sequentially. For now, we process one habitat at a time.
+            # TODO: TECH-3779 - run each habitat as its own parallel step in the static
+            # workflow. For now, each run processes one habitat and queues the rest.
             if remaining:
                 task_config["HABITAT"] = remaining
                 step_list = ["process_marine_habitat_geoms"]
@@ -400,8 +400,6 @@ def dispatch_publisher(
             step_list = ["generate_habitat_protection_table"]
 
         case "generate_habitat_protection_table":
-            # TODO: When we move to Workflows (TECH-3777), we can fan out each
-            # terrestrial biome and marine habitat to parallel rather than sequentially.
             _ = generate_habitat_protection_table(verbose=verbose)
             step_list = ["update_habitat_protection_stats"]
 
@@ -472,9 +470,6 @@ def dispatch_publisher(
             )
             step_list = ["update_location_minus_fhp_mpa"]
 
-        # TODO: one method per habitat rather than a single method looping over
-        # HABITAT_PROCESSING_PARAMS. When we move to Workflows (TECH-3777), it is easiest to
-        # fan out to parallel if they are separate tasks without restructuring anything.
         case "generate_mangroves_minus_pa":
             generate_raster_habitat_tiles(
                 habitat="mangroves",
