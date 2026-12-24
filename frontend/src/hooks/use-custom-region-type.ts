@@ -6,9 +6,9 @@ import { useSyncCustomRegion } from '@/containers/map/content/map/sync-settings'
 import { useGetLocations } from '@/types/generated/location';
 import { Location } from '@/types/generated/strapi.schemas';
 
-type CustomRegionType = 'country' | 'sea';
+export type CustomRegionType = 'country' | 'sea';
 
-const getCustomRegionType = (locationType: Location['type']): CustomRegionType =>
+export const getCustomRegionType = (locationType: Location['type']): CustomRegionType =>
   // ABNJ, which has type 'highseas' gets lumped with country because it doesn't
   // overlap any EEZs
   locationType === 'sea' ? 'sea' : 'country';

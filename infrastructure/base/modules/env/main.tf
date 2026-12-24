@@ -405,7 +405,7 @@ locals {
     LOCATION          = var.gcp_region
     ENVIRONMENT       = var.environment
     PMTILES_BUCKET    = google_storage_bucket.pmtiles_bucket.name
-    JOB_NAME_PREFIX   = "${var.project_name}-data-"
+    JOB_NAME_PREFIX   = "${trimprefix(var.project_name, "x30-")}-data-"
   }
 
   data_processing_secrets = [{
@@ -479,7 +479,7 @@ module "data_pipes_method_jobs" {
 
   project_id            = var.gcp_project_id
   region                = var.gcp_region
-  job_name              = "${var.project_name}-data-${replace(each.key, "_", "-")}"
+  job_name              = "${trimprefix(var.project_name, "x30-")}-data-${replace(each.key, "_", "-")}"
   service_account_email = google_service_account.data_pipes_job_sa.email
   env                   = local.data_processing_env
   secrets               = local.data_processing_secrets

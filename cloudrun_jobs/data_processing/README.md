@@ -1,6 +1,6 @@
 # Data Processing
 
-The purpose of these Cloud Run Jobs is to download, store, process, and update the database with current data related to protected areas. Each METHOD in `src/core/methods.json` has its own job, named `<project>-data-<method-with-hyphens>`. A monthly Cloud Scheduler starts the `publisher` job, and each step enqueues the next through Cloud Tasks.
+The purpose of these Cloud Run Jobs is to download, store, process, and update the database with current data related to protected areas. Each METHOD in `src/core/methods.json` has its own job, named `<project>-data-<method-with-hyphens>`. `methods.json`'s path is hardcoded in `.github/workflows/deploy-data-cloud-job.yml` and `infrastructure/base/modules/env/main.tf`, so moving it requires updating both. A monthly Cloud Scheduler starts the `publisher` job, and each step enqueues the next through Cloud Tasks.
 
 ## Architecture
 
@@ -60,11 +60,17 @@ Boundary fetches stop after `PROTECTED_SEAS_FETCH_BUDGET_SECONDS` (see `params.p
 
 ### Running Deployed Jobs
 
-Each method can be run in CLI by executing its job with a payload. Add `"TRIGGER_NEXT": true` to the payload to continue onto the following steps.
+Each method can be run in CLI by executing its job with a payload:
 
 ```shell
-gcloud run jobs execute x30-dev-data-download-marine-habitats --region us-east1 \
+gcloud run jobs execute dev-data-download-marine-habitats --region us-east1 \
   --update-env-vars '^@^RUN_PAYLOAD={"METHOD": "download_marine_habitats"}'
+```
+
+To continue onto the following steps, add `TRIGGER_NEXT`, the Cloud Tasks queue and the invoker service account to the payload, where `<project>` is `x30-dev` or `x30-prod`:
+
+```shell
+--update-env-vars '^@^RUN_PAYLOAD={"METHOD": "download_marine_habitats", "TRIGGER_NEXT": true, "QUEUE_NAME": "<project>-monthly-data-pipes-jobs", "INVOKER_SA": "<project>-data-tasks-invoker@<gcp-project-id>.iam.gserviceaccount.com"}'
 ```
 
 The `^@^` prefix makes `@` the separator between env vars, so commas inside the JSON are kept.

@@ -69,7 +69,7 @@ resource "google_monitoring_alert_policy" "cloudrun_job_killed" {
       filter = "resource.type=\"cloud_run_job\" AND textPayload:\"terminated on signal 9\""
 
       label_extractors = {
-        environment = "REGEXP_EXTRACT(resource.labels.job_name, \"^(${var.staging_project_name}|${var.production_project_name})\")"
+        environment = "REGEXP_EXTRACT(resource.labels.job_name, \"^(?:x30-)?(${trimprefix(var.staging_project_name, "x30-")}|${trimprefix(var.production_project_name, "x30-")})-\")"
         job_name    = "EXTRACT(resource.labels.job_name)"
       }
     }
@@ -84,6 +84,41 @@ resource "google_monitoring_alert_policy" "cloudrun_job_killed" {
 
   documentation {
     content = "SIGKILL - Cloud Run job $${log.extracted_label.job_name} was killed on signal 9 in environment $${log.extracted_label.environment}. That is usually the kernel OOM killer, but a timeout or a cancelled execution also terminates on signal 9."
+  }
+
+  notification_channels = local.notification_channel_ids
+}
+
+resource "google_monitoring_alert_policy" "cloudsql_high_cpu" {
+  display_name = "Cloud SQL high CPU utilization"
+  combiner     = "OR"
+
+  conditions {
+    display_name = "Cloud SQL CPU above 75% for 5 minutes"
+
+    condition_threshold {
+      filter          = "resource.type = \"cloudsql_database\" AND metric.type = \"cloudsql.googleapis.com/database/cpu/utilization\""
+      comparison      = "COMPARISON_GT"
+      threshold_value = 0.75
+      duration        = "300s"
+
+      aggregations {
+        alignment_period   = "60s"
+        per_series_aligner = "ALIGN_MEAN"
+      }
+
+      trigger {
+        count = 1
+      }
+    }
+  }
+
+  alert_strategy {
+    auto_close = "1800s"
+  }
+
+  documentation {
+    content = "Cloud SQL instance $${resource.label.database_id} has been above 75% CPU for 5 minutes."
   }
 
   notification_channels = local.notification_channel_ids
