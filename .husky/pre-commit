@@ -33,9 +33,11 @@ if ! git diff --cached --quiet -- ':/cms/src/*/schema.json' ':/cms/src/component
     git add src/types/generated/
 fi
 
-yarn lint --fix
-stage_automatic_fixes
-yarn check-types
+if ! git diff --cached --quiet -- . ; then
+    yarn lint --fix
+    stage_automatic_fixes
+    yarn check-types
+fi
 
 # Check if there are changes in the data_processing cloud function directory
 if git diff --cached --exit-code --quiet -- ../cloud_functions/data_processing/ ; then
