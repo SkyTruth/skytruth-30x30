@@ -4,7 +4,7 @@
 # husky runs this with `sh -e`; commands joined with && would not stop the commit on failure
 
 # The checks read files on disk, but git commits the staged versions, so the two must match
-PARTIALLY_STAGED_FILES=$(git -c core.quotePath=false diff --cached --name-only -- frontend cloud_functions/data_processing | while read -r file ; do
+PARTIALLY_STAGED_FILES=$(git -c core.quotePath=false diff --cached --name-only -- frontend cloud_functions/data_processing cb_api | while read -r file ; do
     git --literal-pathspecs diff --name-only -- "$file"
 done)
 if [ -n "$PARTIALLY_STAGED_FILES" ] ; then
@@ -13,6 +13,10 @@ if [ -n "$PARTIALLY_STAGED_FILES" ] ; then
     exit 1
 fi
 
+is_staged() {
+    ! git diff --cached --quiet -- "$@"
+}
+
 stage_automatic_fixes() {
     STAGED_FILES=$(git diff --cached --name-only --relative --diff-filter=d)
     if [ -n "$STAGED_FILES" ] ; then
@@ -20,9 +24,17 @@ stage_automatic_fixes() {
     fi
 }
 
+check_python_project() {
+    # Format first so ruff can wrap long lines before linting, then again to tidy up lint fixes
+    poetry run ruff format
+    poetry run ruff check --fix
+    poetry run ruff format
+    stage_automatic_fixes
+}
+
 cd ./frontend
 
-if ! git diff --cached --quiet -- ':/cms/src/*/schema.json' ':/cms/src/components/' ; then
+if is_staged ':/cms/src/*/schema.json' ':/cms/src/components/' ; then
     API_SPEC="../cms/src/extensions/documentation/documentation/1.0.0/full_documentation.json"
     # orval empties the generated types and still exits 0 when the spec is missing
     if [ ! -f "$API_SPEC" ] ; then
@@ -33,30 +45,32 @@ if ! git diff --cached --quiet -- ':/cms/src/*/schema.json' ':/cms/src/component
     git add src/types/generated/
 fi
 
-if ! git diff --cached --quiet -- . ; then
+if is_staged ':/frontend/' ; then
     yarn lint --fix
     stage_automatic_fixes
     yarn check-types
 fi
 
-# Check if there are changes in the data_processing cloud function directory
-if git diff --cached --exit-code --quiet -- ../cloud_functions/data_processing/ ; then
-    echo "No changes in data_processing directory"
-else
-    echo "Changes detected in data_processing directory, running pre-commit hook"
-    cd ../cloud_functions/data_processing
-    # Format first so ruff can wrap long lines before linting, then again to tidy up lint fixes
-    poetry run ruff format
-    poetry run ruff check --fix
-    poetry run ruff format
-    stage_automatic_fixes
-    # Cloud functions requires a requirements.txt so exporting one from poetry
-    poetry export -f requirements.txt --without-hashes --output requirements.txt
-    git add requirements.txt
+cd ..
+
+if is_staged cloud_functions/data_processing/ ; then
+    (
+        cd cloud_functions/data_processing
+        check_python_project
+        # Cloud functions requires a requirements.txt so exporting one from poetry
+        poetry export -f requirements.txt --without-hashes --output requirements.txt
+        git add requirements.txt
+    )
 fi
 
-if ! git diff --cached --quiet -- ':/cms/src/*/schema.json' ':/cms/src/*/routes/*' ':/cms/src/components/' \
-    && git diff --cached --quiet -- ':/cms/config/sync/' ; then
+if is_staged cb_api/ ; then
+    (
+        cd cb_api
+        check_python_project
+    )
+fi
+
+if is_staged 'cms/src/*/schema.json' 'cms/src/*/routes/*' cms/src/components/ && ! is_staged cms/config/sync/ ; then
     echo "Reminder: CMS schemas or routes changed without any config sync files."
     echo "If permissions or admin settings changed too, run 'yarn cs export' in cms/ and commit the result."
 fi
