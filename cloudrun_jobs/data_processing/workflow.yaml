@@ -207,7 +207,7 @@ main:
                                                                   delay_seconds: 60
                                                       - mpatlas_tileset:
                                                           steps:
-                                                            - production_only:
+                                                            - production_only_mpatlas_tileset:
                                                                 switch:
                                                                   - condition: ${environment == "production"}
                                                                     steps:
@@ -254,7 +254,7 @@ main:
                                                             parallel:
                                                               exception_policy: continueAll
                                                               branches:
-                                                                - update_protected_areas:
+                                                                - protected_areas_upload:
                                                                     steps:
                                                                       - update_protected_areas:
                                                                           call: run_job
@@ -266,7 +266,7 @@ main:
                                                                             delay_seconds: 60
                                                                 - protected_area_tilesets:
                                                                     steps:
-                                                                      - production_only:
+                                                                      - production_only_protected_area_tilesets:
                                                                           switch:
                                                                             - condition: ${environment == "production"}
                                                                               steps:
