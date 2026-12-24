@@ -1,7 +1,7 @@
 import json
 import os
-import sys
 import signal
+import sys
 import traceback
 
 from src.methods.publisher import run_from_payload
@@ -14,6 +14,7 @@ signal.signal(signal.SIGTERM, handle_sigterm)
 
 
 def main() -> int:
+    method = "UNKNOWN"
     try:
         raw = os.environ.get("RUN_PAYLOAD", "")
         if not raw:
@@ -32,8 +33,8 @@ def main() -> int:
             )
             return 3
 
-        result = run_from_payload(data)
         method = data.get("METHOD", "UNKNOWN")
+        result = run_from_payload(data)
 
         # Ensure correct shape
         if not isinstance(result, tuple) or len(result) != 2:
@@ -42,7 +43,7 @@ def main() -> int:
                     "message": "run_from_payload returned invalid response shape",
                     "type": type(result).__name__,
                     "value": repr(result),
-                    "method": method
+                    "method": method,
                 }
             )
             return 71
@@ -59,10 +60,11 @@ def main() -> int:
                 "message": "Unhandled exception in Cloud Run Job main",
                 "error": str(e),
                 "traceback": traceback.format_exc(),
-                "method": method
+                "method": method,
             }
         )
         return 71
+
 
 if __name__ == "__main__":
     sys.exit(main())

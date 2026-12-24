@@ -1,0 +1,14 @@
+services:
+  data-processing-job:
+    container_name: data_processing_job
+    build:
+      context: .
+    volumes:
+      - ./:/app
+      - ~/.config/gcloud:/root/.config/gcloud:ro
+    env_file: .env
+    environment:
+      - GOOGLE_APPLICATION_CREDENTIALS=/root/.config/gcloud/application_default_credentials.json
+      - RUN_PAYLOAD=${RUN_PAYLOAD:-{"METHOD":"dry_run"}}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

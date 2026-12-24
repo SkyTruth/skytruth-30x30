@@ -69,7 +69,7 @@ resource "google_monitoring_alert_policy" "cloudrun_job_killed" {
       filter = "resource.type=\"cloud_run_job\" AND textPayload:\"terminated on signal 9\""
 
       label_extractors = {
-        environment = "REGEXP_EXTRACT(resource.labels.job_name, \"^(${var.staging_project_name}|${var.production_project_name})\")"
+        environment = "REGEXP_EXTRACT(resource.labels.job_name, \"^(?:x30-)?(${trimprefix(var.staging_project_name, "x30-")}|${trimprefix(var.production_project_name, "x30-")})-\")"
         job_name    = "EXTRACT(resource.labels.job_name)"
       }
     }

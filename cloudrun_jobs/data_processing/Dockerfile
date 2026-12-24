@@ -37,8 +37,7 @@ RUN python -m pip install --upgrade pip \
 # Set working directory
 WORKDIR /app
 
-# Copy Poetry files from the Cloud Function folder (shared deps)
-COPY cloud_functions/data_processing/poetry.lock cloud_functions/data_processing/pyproject.toml ./
+COPY poetry.lock pyproject.toml ./
 
 # Export requirements and install
 RUN poetry export -f requirements.txt --without-hashes -o requirements.txt
@@ -46,9 +45,8 @@ RUN poetry export -f requirements.txt --without-hashes -o requirements.txt
 RUN pip install --upgrade pip && \
     pip install -r ./requirements.txt
 
-# Copy shared code (src) and the job entrypoint
-COPY cloud_functions/data_processing/src/ ./src/
-COPY cloudrun_jobs/data_processing/main.py ./main.py
+COPY src/ ./src/
+COPY main.py ./main.py
 
 # Ensure Python can import from /app/src
 ENV PYTHONPATH="/app/src"

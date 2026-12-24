@@ -40,7 +40,7 @@ module "staging" {
   data_processing_available_cpu                      = 8
   data_processing_max_instance_count                 = 2
   data_processing_max_instance_request_concurrency   = 5
-  cloudrun_jobs_timeout_seconds                      = 10800 # 3 hours
+  cloudrun_jobs_timeout_seconds                      = 3600 # 1 hour; long methods override in methods.json
   cloudrun_jobs_available_memory                     = "32G"
   cloudrun_jobs_available_cpu                        = 8
   cloudrun_jobs_max_instance_count                   = 2
@@ -90,7 +90,7 @@ module "production" {
   data_processing_available_cpu                      = 8
   data_processing_max_instance_count                 = 2
   data_processing_max_instance_request_concurrency   = 5
-  cloudrun_jobs_timeout_seconds                      = 10800 # 3 hours
+  cloudrun_jobs_timeout_seconds                      = 3600 # 1 hour; long methods override in methods.json
   cloudrun_jobs_available_memory                     = "32G"
   cloudrun_jobs_available_cpu                        = 8
   cloudrun_jobs_max_instance_count                   = 2

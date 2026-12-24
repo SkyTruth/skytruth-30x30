@@ -64,6 +64,7 @@ jobs:
     with:
       target_env: STAGING
 
+  # TODO: Delete in TECH-3780, which removes the old Cloud Function infrastructure once the workflow is complete.
   staging_data_cloud_functions:
     if: inputs.deploy_to_staging
     permissions:
@@ -155,6 +156,7 @@ jobs:
     with:
       target_env: PRODUCTION
 
+  # TODO: Delete in TECH-3780, which removes the old Cloud Function infrastructure once the workflow is complete.
   prod_data_cloud_functions:
     if: inputs.deploy_to_prod
     permissions:

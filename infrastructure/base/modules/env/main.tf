@@ -405,6 +405,7 @@ locals {
     LOCATION          = var.gcp_region
     ENVIRONMENT       = var.environment
     PMTILES_BUCKET    = google_storage_bucket.pmtiles_bucket.name
+    JOB_NAME_PREFIX   = "${trimprefix(var.project_name, "x30-")}-data-"
   }
 
   data_processing_secrets = [{
@@ -439,6 +440,72 @@ locals {
   }]
 }
 
+resource "google_service_account" "data_pipes_job_sa" {
+  account_id   = "${var.project_name}-data-cloudrun-job-sa"
+  display_name = "SA for Cloud Run Job ${var.project_name}-data-cloudrun-job"
+}
+
+resource "google_secret_manager_secret_iam_member" "data_pipes_job_secret_access" {
+  for_each = {
+    for s in local.data_processing_secrets : s.secret => s
+  }
+
+  secret_id = "projects/${var.gcp_project_id}/secrets/${each.value.secret}"
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:${google_service_account.data_pipes_job_sa.email}"
+}
+
+# TODO: Remove these moved blocks once staging and production have both been applied.
+# They carry the job SA and its secret bindings out of the cloudrun_job module in state
+# so Terraform doesn't destroy and recreate them.
+moved {
+  from = module.data_pipes_cloudrun_jobs.google_service_account.job_sa
+  to   = google_service_account.data_pipes_job_sa
+}
+
+moved {
+  from = module.data_pipes_cloudrun_jobs.google_secret_manager_secret_iam_member.secret_access
+  to   = google_secret_manager_secret_iam_member.data_pipes_job_secret_access
+}
+
+locals {
+  data_pipes_methods = jsondecode(file("${path.root}/../../cloudrun_jobs/data_processing/src/core/methods.json"))
+}
+
+# One Cloud Run Job per METHOD in methods.json; per-method keys override the shared sizing.
+module "data_pipes_method_jobs" {
+  source   = "../cloudrun_job"
+  for_each = local.data_pipes_methods
+
+  project_id            = var.gcp_project_id
+  region                = var.gcp_region
+  job_name              = "${trimprefix(var.project_name, "x30-")}-data-${replace(each.key, "_", "-")}"
+  service_account_email = google_service_account.data_pipes_job_sa.email
+  env                   = local.data_processing_env
+  secrets               = local.data_processing_secrets
+  image                 = var.cloudrun_jobs_image
+  timeout_seconds       = lookup(each.value, "timeout_seconds", var.cloudrun_jobs_timeout_seconds)
+  cpu                   = lookup(each.value, "cpu", var.cloudrun_jobs_available_cpu)
+  memory                = lookup(each.value, "memory", var.cloudrun_jobs_available_memory)
+  vpc_connector_name    = module.network.vpc_access_connector_name
+
+  depends_on = [google_secret_manager_secret_iam_member.data_pipes_job_secret_access]
+}
+
+# Lets Cloud Tasks start any method's job with a RUN_PAYLOAD override.
+resource "google_cloud_run_v2_job_iam_member" "tasks_invoker_can_run_method_jobs" {
+  for_each = module.data_pipes_method_jobs
+
+  project  = var.gcp_project_id
+  location = var.gcp_region
+  name     = each.value.job_name
+  role     = "roles/run.jobsExecutorWithOverrides"
+  member   = "serviceAccount:${google_service_account.cloudtasks_invoker.email}"
+}
+
+# TODO: Delete through END TODO in TECH-3780, which removes the old Cloud Function
+# infrastructure once the workflow is complete. Keeps the Cloud Function and single
+# job running alongside the per-method jobs until then.
 module "data_pipes_cloud_function" {
   source                           = "../cloudfunction"
   region                           = var.gcp_region
@@ -459,21 +526,20 @@ module "data_pipes_cloud_function" {
   additional_invokers              = [google_service_account.scheduler_invoker.email]
 }
 
-
 module "data_pipes_cloudrun_jobs" {
-  source             = "../cloudrun_job"
-  project_id         = var.gcp_project_id
-  region             = var.gcp_region
-  job_name           = "${var.project_name}-data-cloudrun-job"
-  env                = local.data_processing_env
-  secrets            = local.data_processing_secrets
-  image              = var.cloudrun_jobs_image
-  timeout_seconds    = var.cloudrun_jobs_timeout_seconds
-  cpu                = var.cloudrun_jobs_available_cpu
-  memory             = var.cloudrun_jobs_available_memory
-  vpc_connector_name = module.network.vpc_access_connector_name
+  source                = "../cloudrun_job"
+  project_id            = var.gcp_project_id
+  region                = var.gcp_region
+  job_name              = "${var.project_name}-data-cloudrun-job"
+  service_account_email = google_service_account.data_pipes_job_sa.email
+  env                   = local.data_processing_env
+  secrets               = local.data_processing_secrets
+  image                 = var.cloudrun_jobs_image
+  timeout_seconds       = 10800
+  cpu                   = var.cloudrun_jobs_available_cpu
+  memory                = var.cloudrun_jobs_available_memory
+  vpc_connector_name    = module.network.vpc_access_connector_name
 }
-
 
 resource "google_storage_bucket_iam_member" "function_writer" {
   bucket = google_storage_bucket.data_bucket.name
@@ -487,29 +553,10 @@ resource "google_storage_bucket_iam_member" "function_bucket_viewer" {
   member = "serviceAccount:${module.data_pipes_cloud_function.service_account_email}"
 }
 
-
-resource "google_storage_bucket_iam_member" "job_writer" {
-  bucket = google_storage_bucket.data_bucket.name
-  role   = "roles/storage.objectAdmin"
-  member = "serviceAccount:${module.data_pipes_cloudrun_jobs.job_service_account_email}"
-}
-
-resource "google_storage_bucket_iam_member" "job_bucket_viewer" {
-  bucket = google_storage_bucket.data_bucket.name
-  role   = "roles/storage.legacyBucketReader"
-  member = "serviceAccount:${module.data_pipes_cloudrun_jobs.job_service_account_email}"
-}
-
 resource "google_storage_bucket_iam_member" "function_pmtiles_writer" {
   bucket = google_storage_bucket.pmtiles_bucket.name
   role   = "roles/storage.objectAdmin"
   member = "serviceAccount:${module.data_pipes_cloud_function.service_account_email}"
-}
-
-resource "google_storage_bucket_iam_member" "job_pmtiles_writer" {
-  bucket = google_storage_bucket.pmtiles_bucket.name
-  role   = "roles/storage.objectAdmin"
-  member = "serviceAccount:${module.data_pipes_cloudrun_jobs.job_service_account_email}"
 }
 
 resource "google_project_iam_member" "google_cloudtasks_iam_member" {
@@ -520,22 +567,57 @@ resource "google_project_iam_member" "google_cloudtasks_iam_member" {
   member  = "serviceAccount:${module.data_pipes_cloud_function.runtime_service_account_email}"
 }
 
+resource "google_cloud_run_v2_job_iam_member" "caller_job_can_run_target_job" {
+  project  = var.gcp_project_id
+  location = var.gcp_region
+  name     = module.data_pipes_cloudrun_jobs.job_name
+  role     = "roles/run.developer"
+  member   = "serviceAccount:${google_service_account.data_pipes_job_sa.email}"
+}
+
+resource "google_cloudfunctions2_function_iam_member" "cloudtasks_invoker" {
+  project        = var.gcp_project_id
+  location       = var.gcp_region
+  cloud_function = module.data_pipes_cloud_function.function_name
+  role           = "roles/cloudfunctions.invoker"
+  member         = "serviceAccount:${google_service_account.cloudtasks_invoker.email}"
+  depends_on     = [google_service_account.cloudtasks_invoker]
+}
+
+resource "google_cloud_run_v2_job_iam_member" "data_function_can_run_job" {
+  project  = var.gcp_project_id
+  location = var.gcp_region
+  name     = module.data_pipes_cloudrun_jobs.job_name
+  role     = "roles/run.developer"
+  member   = "serviceAccount:${module.data_pipes_cloud_function.runtime_service_account_email}"
+}
+# END TODO
+
+
+resource "google_storage_bucket_iam_member" "job_writer" {
+  bucket = google_storage_bucket.data_bucket.name
+  role   = "roles/storage.objectAdmin"
+  member = "serviceAccount:${google_service_account.data_pipes_job_sa.email}"
+}
+
+resource "google_storage_bucket_iam_member" "job_bucket_viewer" {
+  bucket = google_storage_bucket.data_bucket.name
+  role   = "roles/storage.legacyBucketReader"
+  member = "serviceAccount:${google_service_account.data_pipes_job_sa.email}"
+}
+
+resource "google_storage_bucket_iam_member" "job_pmtiles_writer" {
+  bucket = google_storage_bucket.pmtiles_bucket.name
+  role   = "roles/storage.objectAdmin"
+  member = "serviceAccount:${google_service_account.data_pipes_job_sa.email}"
+}
+
 resource "google_project_iam_member" "job_cloudtasks_iam_member" {
   count = length(var.cloud_tasks_roles)
 
   project = var.gcp_project_id
   role    = var.cloud_tasks_roles[count.index]
-  member  = "serviceAccount:${module.data_pipes_cloudrun_jobs.job_service_account_email}"
-}
-
-resource "google_cloud_run_v2_job_iam_member" "caller_job_can_run_target_job" {
-  project  = var.gcp_project_id
-  location = var.gcp_region
-
-  name = module.data_pipes_cloudrun_jobs.job_name
-
-  role   = "roles/run.developer"
-  member = "serviceAccount:${module.data_pipes_cloudrun_jobs.job_service_account_email}"
+  member  = "serviceAccount:${google_service_account.data_pipes_job_sa.email}"
 }
 
 variable "cloud_tasks_roles" {
@@ -553,32 +635,13 @@ resource "google_service_account" "cloudtasks_invoker" {
   display_name = "${var.project_name} Data Pipes Cloud Tasks Invoker"
 }
 
-resource "google_cloudfunctions2_function_iam_member" "cloudtasks_invoker" {
-  project        = var.gcp_project_id
-  location       = var.gcp_region
-  cloud_function = module.data_pipes_cloud_function.function_name
-  role           = "roles/cloudfunctions.invoker"
-  member         = "serviceAccount:${google_service_account.cloudtasks_invoker.email}"
-  depends_on     = [google_service_account.cloudtasks_invoker]
-}
-
-# Allow the Data Pipes Cloud Function SA to run the Cloud Run Job
-resource "google_cloud_run_v2_job_iam_member" "data_function_can_run_job" {
-  project  = var.gcp_project_id
-  location = var.gcp_region
-  name     = module.data_pipes_cloudrun_jobs.job_name
-
-  role   = "roles/run.developer"
-  member = "serviceAccount:${module.data_pipes_cloud_function.runtime_service_account_email}"
-}
-
 module "monthly_job_queue" {
   source = "../cloudtasks"
 
   queue_name = "${var.project_name}-monthly-data-pipes-jobs"
   location   = var.gcp_region
 
-  target_url                    = module.data_pipes_cloud_function.function_uri
+  target_url                    = module.data_pipes_cloud_function.function_uri # TODO: Remove in TECH-3780
   invoker_service_account_email = google_service_account.cloudtasks_invoker.email
 
   max_concurrent_dispatches = 1
@@ -595,10 +658,19 @@ resource "google_service_account" "scheduler_invoker" {
   display_name = "${var.project_name} Cloud Scheduler Invoker"
 }
 
+resource "google_cloud_run_v2_job_iam_member" "scheduler_can_run_publisher_job" {
+  project  = var.gcp_project_id
+  location = var.gcp_region
+  name     = module.data_pipes_method_jobs["publisher"].job_name
+  role     = "roles/run.jobsExecutorWithOverrides"
+  member   = "serviceAccount:${google_service_account.scheduler_invoker.email}"
+}
+
 module "data_pipes_scheduler" {
   source                  = "../cloud_scheduler"
   name                    = "${var.project_name}-trigger-data-pipes-method"
   schedule                = "0 8 1 * *"
+  # TODO: Point at the workflow in TECH-3780. Still triggers the Cloud Function until then.
   target_url              = module.data_pipes_cloud_function.function_uri
   invoker_service_account = google_service_account.scheduler_invoker.email
   headers = {
