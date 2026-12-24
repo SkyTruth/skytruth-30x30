@@ -45,6 +45,8 @@ if git diff --cached --exit-code --quiet -- ../cloud_functions/data_processing/ 
 else
     echo "Changes detected in data_processing directory, running pre-commit hook"
     cd ../cloud_functions/data_processing
+    # Format first so ruff can wrap long lines before linting, then again to tidy up lint fixes
+    poetry run ruff format
     poetry run ruff check --fix
     poetry run ruff format
     stage_automatic_fixes
