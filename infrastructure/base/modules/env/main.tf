@@ -694,9 +694,13 @@ module "data_pipes_workflow" {
   description        = "Runs the data pipeline's Cloud Run Jobs in order"
   service_account_id = "${var.project_name}-data-workflow-sa"
   source_contents = replace(
-    file("${path.root}/../../cloudrun_jobs/data_processing/workflow.yaml"),
-    "__DATA_BUCKET__",
-    google_storage_bucket.data_bucket.name
+    replace(
+      file("${path.root}/../../cloudrun_jobs/data_processing/workflow.yaml"),
+      "__DATA_BUCKET__",
+      google_storage_bucket.data_bucket.name
+    ),
+    "__JOB_PREFIX__",
+    "${trimprefix(var.project_name, "x30-")}-data-"
   )
 }
 
@@ -715,6 +719,12 @@ resource "google_cloud_run_v2_job_iam_member" "workflow_can_run_method_jobs" {
   name     = each.value.job_name
   role     = "roles/run.jobsExecutorWithOverrides"
   member   = "serviceAccount:${module.data_pipes_workflow.service_account_email}"
+}
+
+resource "google_project_iam_member" "workflow_can_poll_job_runs" {
+  project = var.gcp_project_id
+  role    = "roles/run.viewer"
+  member  = "serviceAccount:${module.data_pipes_workflow.service_account_email}"
 }
 
 resource "google_secret_manager_secret_iam_member" "workflow_slack_webhook_access" {
