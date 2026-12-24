@@ -98,7 +98,7 @@ const LegendItem: FCWithMessages<LegendItemsProps> = ({ config, paramsConfig }) 
         <ul className="flex w-full flex-col">
           {items.map(({ value, color, description, divider_after }) => (
             <li
-              key={`${value}`}
+              key={value}
               className={cn('flex items-start space-x-2 p-1 text-xs', {
                 'mb-1 mr-[7px] border-b border-gray-300 pb-2': divider_after,
               })}
@@ -124,7 +124,7 @@ const LegendItem: FCWithMessages<LegendItemsProps> = ({ config, paramsConfig }) 
           {items.map(
             ({ value, icon, description, color, fill_opacity, stroke_color, divider_after }) => (
               <li
-                key={`${value}`}
+                key={value}
                 className={cn('flex items-start space-x-2 p-1', {
                   'mb-1 mr-[7px] border-b border-gray-300 pb-2': divider_after,
                 })}
@@ -213,7 +213,7 @@ const LegendItem: FCWithMessages<LegendItemsProps> = ({ config, paramsConfig }) 
             {items
               .filter(({ value }) => typeof value !== 'undefined' && value !== null)
               .map(({ value }) => (
-                <li key={`${value}`} className="flex-shrink-0 text-xs">
+                <li key={value} className="flex-shrink-0 text-xs">
                   {value}
                 </li>
               ))}
