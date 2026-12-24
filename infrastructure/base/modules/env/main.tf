@@ -694,10 +694,20 @@ module "data_pipes_workflow" {
   description        = "Runs the data pipeline's Cloud Run Jobs in order"
   service_account_id = "${var.project_name}-data-workflow-sa"
   source_contents = replace(
-    file("${path.root}/../../cloudrun_jobs/data_processing/workflow.yaml"),
+    replace(
+      file("${path.root}/../../cloudrun_jobs/data_processing/workflow.yaml"),
+      "__DATA_BUCKET__",
+      google_storage_bucket.data_bucket.name
+    ),
     "__JOB_PREFIX__",
     "${trimprefix(var.project_name, "x30-")}-data-"
   )
+}
+
+resource "google_storage_bucket_iam_member" "workflow_data_bucket_viewer" {
+  bucket = google_storage_bucket.data_bucket.name
+  role   = "roles/storage.objectViewer"
+  member = "serviceAccount:${module.data_pipes_workflow.service_account_email}"
 }
 
 # Lets the workflow start any method's job with a RUN_PAYLOAD override.
@@ -715,6 +725,12 @@ resource "google_project_iam_member" "workflow_can_poll_job_runs" {
   project = var.gcp_project_id
   role    = "roles/run.viewer"
   member  = "serviceAccount:${module.data_pipes_workflow.service_account_email}"
+}
+
+resource "google_secret_manager_secret_iam_member" "workflow_slack_webhook_access" {
+  secret_id = "projects/${var.gcp_project_id}/secrets/gcp-slack-alerts-webhook"
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:${module.data_pipes_workflow.service_account_email}"
 }
 
 module "artifact_registry" {

@@ -328,8 +328,8 @@ def dispatch_publisher(
 
             process_marine_habitat_geoms(habitats=current, verbose=verbose)
 
-            # TODO: When we move to Workflows (TECH-3777), we can fan out to parallel
-            # rather than sequentially. For now, we process one habitat at a time.
+            # TODO: TECH-3779 - run each habitat as its own parallel step in the static
+            # workflow. For now, each run processes one habitat and queues the rest.
             if remaining:
                 task_config["HABITAT"] = remaining
                 step_list = ["process_marine_habitat_geoms"]
@@ -400,8 +400,6 @@ def dispatch_publisher(
             step_list = ["generate_habitat_protection_table"]
 
         case "generate_habitat_protection_table":
-            # TODO: When we move to Workflows (TECH-3777), we can fan out each
-            # terrestrial biome and marine habitat to parallel rather than sequentially.
             _ = generate_habitat_protection_table(verbose=verbose)
             step_list = ["update_habitat_protection_stats"]
 
@@ -472,9 +470,6 @@ def dispatch_publisher(
             )
             step_list = ["update_location_minus_fhp_mpa"]
 
-        # TODO: one method per habitat rather than a single method looping over
-        # HABITAT_PROCESSING_PARAMS. When we move to Workflows (TECH-3777), it is easiest to
-        # fan out to parallel if they are separate tasks without restructuring anything.
         case "generate_mangroves_minus_pa":
             generate_raster_habitat_tiles(
                 habitat="mangroves",
@@ -755,6 +750,7 @@ def run_from_payload(data: dict, verbose: bool = True) -> tuple[str, int]:
     webhook_url = os.environ.get("SLACK_ALERTS_WEBHOOK", "")
     method = data.get("METHOD", "dry_run")
     trigger_next = data.get("TRIGGER_NEXT", False)
+    orchestrated = data.get("ORCHESTRATED", False)
     max_retries = data.get("MAX_RETRIES", DEFAULT_RETRY_CONFIG["max_retries"])
     attempt = data.get("attempt", 1)
 
@@ -788,6 +784,10 @@ def run_from_payload(data: dict, verbose: bool = True) -> tuple[str, int]:
         return json.dumps(resp), 200
 
     except ScheduleRetry as e:
+        if orchestrated:
+            msg = f"METHOD {method} failed attempt {attempt} of {max_retries}"
+            logger.error({"message": msg, "error": str(e)})
+            return f"{msg}: {e}", 500
         if attempt < e.max_retries:
             logger.warning(
                 {
@@ -815,6 +815,10 @@ def run_from_payload(data: dict, verbose: bool = True) -> tuple[str, int]:
             return f"{msg}: {e}", 500
 
     except Exception as e:
+        if orchestrated:
+            msg = f"METHOD {method} failed attempt {attempt} of {max_retries}"
+            logger.error({"message": msg, "error": str(e), "traceback": traceback.format_exc()})
+            return f"{msg}: {e}", 500
         if attempt <= max_retries:
             delay_seconds = DEFAULT_RETRY_CONFIG["delay_seconds"](attempt)
             logger.warning(

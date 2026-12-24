@@ -61,6 +61,10 @@ class MockBlob:
         self.uploaded_filename = source_file
         self.kwargs = kwargs
 
+    def upload_from_string(self, data, **kwargs):
+        self.uploaded_string = data
+        self.string_kwargs = kwargs
+
 
 class MockBucket:
     """Mokc class for GCS Bucket"""
@@ -68,9 +72,11 @@ class MockBucket:
     def __init__(self, name, blob):
         self.name = name
         self._blob = blob
+        self.blob_names = []
 
     def blob(self, blob_name):
         self.blob_name = blob_name
+        self.blob_names.append(blob_name)
         return self._blob
 
 

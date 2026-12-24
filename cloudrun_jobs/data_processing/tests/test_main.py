@@ -909,6 +909,31 @@ def test_schedule_retry_prevents_next_steps(monkeypatch, call_log):
     assert len(next_step_calls) == 0
 
 
+@pytest.mark.parametrize(
+    "error",
+    [
+        ScheduleRetry(delay_seconds=86400, max_retries=3, message="not found"),
+        RuntimeError("boom"),
+    ],
+)
+def test_orchestrated_failure_only_fails_the_job(monkeypatch, call_log, error):
+    """Under the workflow, a failure returns 500 without queueing a retry or alerting,
+    since the workflow does both."""
+    monkeypatch.setattr(
+        main, "download_mpatlas", make_recorder(call_log, "download_mpatlas", side_effect=error)
+    )
+    monkeypatch.setattr(main, "create_task", make_recorder(call_log, "create_task"))
+    monkeypatch.setattr(main, "send_slack_alert", make_recorder(call_log, "send_slack_alert"))
+
+    body, status = main.run_from_payload(
+        {"METHOD": "download_mpatlas", "ORCHESTRATED": True, "attempt": 2, "MAX_RETRIES": 3}
+    )
+
+    assert status == 500
+    assert body.startswith("METHOD download_mpatlas failed attempt 2 of 3")
+    assert [name for name, _, _ in call_log] == ["download_mpatlas"]
+
+
 def test_eez_land_union_chains_into_the_near_shore_iho_job(patched_all):
     """The buffered marine locations pair the union this step writes with the near-shore
     sea areas, so the two can no longer run as independent siblings: process_near_shore_iho
