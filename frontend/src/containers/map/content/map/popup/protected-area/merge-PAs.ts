@@ -2,7 +2,16 @@ import type useLocationName from '@/hooks/use-location-name';
 import { pickLocalized } from '@/lib/utils/pick-localized';
 import { Pa } from '@/types/generated/strapi.schemas';
 
-import { ClickedPa, normalizeId, readTileLocations } from './parse-tile-click';
+import {
+  cardKey,
+  ClickedPa,
+  clickedCards,
+  normalizeId,
+  normalizeParcelId,
+  paKeyOf,
+  readTileLocations,
+  resolveParcelId,
+} from './parse-tile-click';
 
 /**
  * One protected area, assembled from every `/pas` row sharing its parcel id
@@ -24,6 +33,8 @@ export type MergedPa = {
   iucnCategory?: string;
   locations: string[];
   zoneId?: string;
+  // The parcel's MPAtlas zones, listed when the click landed on none of them.
+  zones?: { id: string; name?: string }[];
   isMarine: boolean;
 };
 
@@ -38,6 +49,7 @@ export type MergeContext = {
 const mergeParcelGroup = (id: string, group: Pa[], context: MergeContext): MergedPa => {
   const { locale, getLocationName, isIhoActive } = context;
   const baseRow = group.find((row) => row.data_source?.slug === 'protected-planet') ?? group[0];
+  const zoneRow = group.find((row) => normalizeId(row.zone_id));
 
   const iucnCategory = group.find((row) => row.iucn_category)?.iucn_category;
   const mpaaProtectionLevel = group.find((row) => row.mpaa_protection_level)?.mpaa_protection_level;
@@ -57,9 +69,9 @@ const mergeParcelGroup = (id: string, group: Pa[], context: MergeContext): Merge
   return {
     id,
     wdpaid: normalizeId(group[0].wdpaid) ?? '',
-    wdpaPId: normalizeId(group[0].wdpa_p_id),
-    name: baseRow.name,
-    area: baseRow.area,
+    wdpaPId: normalizeParcelId(baseRow.wdpa_p_id),
+    name: (zoneRow ?? baseRow).name,
+    area: (zoneRow ?? baseRow).area,
     protectionStatus: protectionStatus && {
       slug: protectionStatus.slug,
       name: protectionStatus.name,
@@ -71,7 +83,7 @@ const mergeParcelGroup = (id: string, group: Pa[], context: MergeContext): Merge
     },
     iucnCategory: pickLocalized(iucnCategory, locale)?.name,
     locations: [...locationsByCode.values()],
-    zoneId: group.map((row) => normalizeId(row.zone_id)).find(Boolean),
+    zoneId: normalizeId(zoneRow?.zone_id),
     isMarine: baseRow.environment?.slug === 'marine',
   };
 };
@@ -123,28 +135,56 @@ export const mergeProtectedAreas = (
   clicked: ClickedPa[],
   context: MergeContext
 ): MergedPa[] => {
-  // Group by parcel when the row has one, else by site.
-  const rowsById = new Map<string, Pa[]>();
-  rows.forEach((row) => {
-    const id =
-      normalizeId(row.wdpa_p_id) ??
-      normalizeId(row.wdpaid) ??
-      `zone-${normalizeId(row.zone_id) ?? row.id}`;
-    rowsById.set(id, [...(rowsById.get(id) ?? []), row]);
+  const protectedPlanetParcelIds = new Set(
+    rows
+      .filter((row) => row.data_source?.slug === 'protected-planet')
+      .map((row) => normalizeId(row.wdpa_p_id))
+      .filter(Boolean)
+  );
+  const resolvedClicked = clicked.map((pa) => ({
+    ...pa,
+    wdpaPId: resolveParcelId(pa, protectedPlanetParcelIds),
+  }));
+  const rowPaKey = (row: Pa) => {
+    const wdpaid = normalizeId(row.wdpaid);
+    const wdpaPId = normalizeParcelId(row.wdpa_p_id);
+    return paKeyOf({
+      wdpaPId: resolveParcelId({ wdpaPId, wdpaid }, protectedPlanetParcelIds),
+      wdpaid,
+    });
+  };
+
+  const cards = [...clickedCards(resolvedClicked, cardKey).entries()].flatMap(([id, pa]) => {
+    const paKey = paKeyOf(pa);
+    const parcelRows = paKey ? rows.filter((row) => rowPaKey(row) === paKey) : [];
+    const siteRows = parcelRows.filter((row) => !normalizeId(row.zone_id));
+
+    if (pa.zoneId) {
+      const zoneRows = rows.filter((row) => normalizeId(row.zone_id) === pa.zoneId);
+      return zoneRows.length
+        ? [mergeParcelGroup(id, [...zoneRows, ...siteRows], context)]
+        : [unestablishedZoneCard(pa, context)];
+    }
+
+    const zones = new Map<string, string | undefined>();
+    parcelRows.forEach((row) => {
+      const zoneId = normalizeId(row.zone_id);
+      if (zoneId) zones.set(zoneId, row.name);
+    });
+
+    if (zones.size <= 1)
+      return parcelRows.length ? [mergeParcelGroup(id, parcelRows, context)] : [];
+    if (!siteRows.length) return [];
+
+    return [
+      {
+        ...mergeParcelGroup(id, siteRows, context),
+        zones: [...zones.entries()]
+          .map(([zoneId, name]) => ({ id: zoneId, name }))
+          .sort((a, b) => (a.name ?? a.id).localeCompare(b.name ?? b.id)),
+      },
+    ];
   });
 
-  const knownIds = new Set(
-    rows.flatMap((row) => [row.zone_id, row.wdpa_p_id, row.wdpaid].map(normalizeId))
-  );
-  const unestablishedZones = clicked
-    .filter(
-      (pa) => pa.zoneId && ![pa.zoneId, pa.wdpaPId, pa.wdpaid].some((id) => id && knownIds.has(id))
-    )
-    .map((pa) => unestablishedZoneCard(pa, context));
-
-  const fromApi = [...rowsById.entries()].map(([id, group]) =>
-    mergeParcelGroup(id, group, context)
-  );
-
-  return [...fromApi, ...unestablishedZones].sort(byZoneThenWdpaid);
+  return cards.sort(byZoneThenWdpaid);
 };

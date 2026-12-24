@@ -8,6 +8,7 @@ enum HeapEvents {
   ScreenshotEngaged = '30x30 Screenshot Engaged',
   LayersImpressed = '30x30 Layers Impressed',
   LocationPageImpressed = '30x30 Location Page Impressed',
+  ProtectedAreaPopupImpressed = '30x30 Protected Area Popup Impressed',
 }
 
 export enum CustomRegionActions {
@@ -104,4 +105,14 @@ type LocationPageImpressedPayload = {
 
 export const locationPageImpressed = (payload: LocationPageImpressedPayload) => {
   window.heap?.track(HeapEvents.LocationPageImpressed, payload);
+};
+
+type ProtectedAreaPopupImpressedPayload = {
+  layers: string[];
+  card_count: number;
+  has_zone_list: boolean;
+};
+
+export const protectedAreaPopupImpressed = (payload: ProtectedAreaPopupImpressedPayload) => {
+  window.heap?.track(HeapEvents.ProtectedAreaPopupImpressed, payload);
 };

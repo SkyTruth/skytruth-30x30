@@ -17,6 +17,16 @@
     },
     "description": {
       "type": "string"
+    },
+    "stroke_color": {
+      "type": "string"
+    },
+    "fill_opacity": {
+      "type": "decimal"
+    },
+    "divider_after": {
+      "type": "boolean",
+      "default": false
     }
   }
 }

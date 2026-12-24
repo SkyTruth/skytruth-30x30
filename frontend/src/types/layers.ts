@@ -25,6 +25,9 @@ export type LegendConfig = {
     icon?: string;
     color?: string;
     description?: string;
+    fill_opacity?: number;
+    stroke_color?: string;
+    divider_after?: boolean;
   }[];
 };
 
