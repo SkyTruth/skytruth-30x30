@@ -711,6 +711,12 @@ resource "google_cloud_run_v2_job_iam_member" "workflow_can_run_method_jobs" {
   member   = "serviceAccount:${module.data_pipes_workflow.service_account_email}"
 }
 
+resource "google_project_iam_member" "workflow_can_poll_job_runs" {
+  project = var.gcp_project_id
+  role    = "roles/run.viewer"
+  member  = "serviceAccount:${module.data_pipes_workflow.service_account_email}"
+}
+
 module "artifact_registry" {
   source        = "../artifact_registry"
   project_id    = var.gcp_project_id
