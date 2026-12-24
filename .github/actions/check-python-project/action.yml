@@ -1,0 +1,41 @@
+name: Check Python project
+description: Install a Poetry project, then lint it, check its formatting and run its tests
+
+inputs:
+  project_dir:
+    description: "Path to the project from the repository root"
+    required: true
+  poetry_version:
+    required: true
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.13'
+
+    - name: Install Poetry
+      shell: bash
+      run: pip install poetry==${{ inputs.poetry_version }}
+
+    - name: Install dependencies
+      shell: bash
+      working-directory: ${{ inputs.project_dir }}
+      run: poetry install --no-interaction --no-ansi
+
+    - name: Lint
+      shell: bash
+      working-directory: ${{ inputs.project_dir }}
+      run: poetry run ruff check
+
+    - name: Check formatting
+      shell: bash
+      working-directory: ${{ inputs.project_dir }}
+      run: poetry run ruff format --check
+
+    - name: Run tests
+      shell: bash
+      working-directory: ${{ inputs.project_dir }}
+      run: poetry run pytest -q

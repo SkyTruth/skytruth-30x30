@@ -138,6 +138,21 @@ This Strapi is configured to use the [config-sync plugin](https://market.strapi.
 
 Examples of configuration under config-sync are user and admin role permissions, API permissions and settings of the admin panel. The consequence of this is that if any settings are changed directly in the staging / production admin panel, but not synced in the repository, they will be overwritten on subsequent deployments.
 
+Database schemas are not part of config-sync. They live in the `schema.json` files under `src/`.
+
+### Syncing config
+
+Deployments import the committed config automatically. Locally, syncing is manual. Run these from the `cms` directory, with your `.env` pointing at your local database:
+
+1. Before changing any config, run `yarn cs import` to load the committed config into your local database. **This overwrites any local config changes you have not exported.**
+2. Make your changes in the [local backoffice][local_backoffice].
+3. Run `yarn cs export` to write your local config to [`config/sync`][sync].
+4. Review the diff and commit only the changes you intended. The export can include unrelated changes, such as reordered permissions.
+
+Export after adding an endpoint or changing its permissions. Otherwise the new permissions will be missing in staging and production.
+
+After pulling changes to `config/sync`, run `yarn cs import` to update your local database.
+
 ## Strapi resources
 
 - [Resource center][strapi_rc] - Strapi resource center.

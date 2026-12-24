@@ -1,0 +1,37 @@
+name: Check Frontend
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/check-frontend.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check_frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.nvmrc
+
+      - name: Install dependencies
+        run: node .yarn/releases/yarn-3.5.0.cjs install --immutable
+
+      # Lint must run before the type check: it creates the git-ignored next-env.d.ts
+      - name: Lint
+        run: node .yarn/releases/yarn-3.5.0.cjs lint
+
+      - name: Check types
+        run: node .yarn/releases/yarn-3.5.0.cjs check-types
