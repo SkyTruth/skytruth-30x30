@@ -686,6 +686,37 @@ module "data_pipes_scheduler" {
   })
 }
 
+module "data_pipes_workflow" {
+  source             = "../workflows"
+  project_id         = var.gcp_project_id
+  region             = var.gcp_region
+  name               = "${var.project_name}-data-pipeline"
+  description        = "Runs the data pipeline's Cloud Run Jobs in order"
+  service_account_id = "${var.project_name}-data-workflow-sa"
+  source_contents = replace(
+    file("${path.root}/../../cloudrun_jobs/data_processing/workflow.yaml"),
+    "__JOB_PREFIX__",
+    "${trimprefix(var.project_name, "x30-")}-data-"
+  )
+}
+
+# Lets the workflow start any method's job with a RUN_PAYLOAD override.
+resource "google_cloud_run_v2_job_iam_member" "workflow_can_run_method_jobs" {
+  for_each = module.data_pipes_method_jobs
+
+  project  = var.gcp_project_id
+  location = var.gcp_region
+  name     = each.value.job_name
+  role     = "roles/run.jobsExecutorWithOverrides"
+  member   = "serviceAccount:${module.data_pipes_workflow.service_account_email}"
+}
+
+resource "google_project_iam_member" "workflow_can_poll_job_runs" {
+  project = var.gcp_project_id
+  role    = "roles/run.viewer"
+  member  = "serviceAccount:${module.data_pipes_workflow.service_account_email}"
+}
+
 module "artifact_registry" {
   source        = "../artifact_registry"
   project_id    = var.gcp_project_id
