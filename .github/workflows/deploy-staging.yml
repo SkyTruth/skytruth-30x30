@@ -12,6 +12,7 @@ on:
     - 'cloud_functions/**'
     - 'cloudrun_jobs/**'
     - '.github/workflows/*'
+    - '.github/actions/**'
 
 jobs:
   deploy:

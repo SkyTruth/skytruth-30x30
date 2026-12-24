@@ -43,8 +43,7 @@ jobs:
       target_env: STAGING
 
   staging_cb_api:
-    if: |
-      inputs.deploy_to_staging && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: inputs.deploy_to_staging
     permissions:
       contents: read
       id-token: write
