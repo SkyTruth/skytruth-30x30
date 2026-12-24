@@ -7,8 +7,8 @@ import { modellingAtom } from '@/containers/map/store';
 import { useSyncMapContentSettings } from '@/containers/map/sync-settings';
 import { useFeatureFlag } from '@/hooks/use-feature-flag';
 import { useFhpAnalysis } from '@/hooks/use-modelling-stat';
+import useSeaCodes from '@/hooks/use-sea-codes';
 import { Contribution, GLOBAL_CODE, buildContributions } from '@/lib/utils/modelling-contributions';
-import { useGetLocations } from '@/types/generated/location';
 import { useGetProtectionCoverageStats } from '@/types/generated/protection-coverage-stat';
 import { Location, ProtectionCoverageStat } from '@/types/generated/strapi.schemas';
 
@@ -90,29 +90,7 @@ const useCoverageContributions = () => {
   );
 
   // Exclude seas from the contributions because they overlap national waters
-  const { data: seaCodes } = useGetLocations<Set<string>>(
-    {
-      locale,
-      // @ts-ignore
-      fields: ['code'],
-      filters: {
-        code: {
-          $in: locationCodes,
-        },
-        type: {
-          $eq: 'sea',
-        },
-      },
-      'pagination[limit]': locationCodes.length,
-    },
-    {
-      query: {
-        enabled: locationCodes.length > 0,
-        select: ({ data }) => new Set(data.map(({ code }) => code)),
-        placeholderData: { data: [] },
-      },
-    }
-  );
+  const { data: seaCodes } = useSeaCodes(locationCodes);
 
   const { countries, regionsAndSeas, global } = useMemo(() => {
     const locationByCode = new Map(

@@ -1,4 +1,5 @@
 import { IconProps } from '@/components/ui/icon';
+import type { CustomRegionType } from '@/hooks/use-custom-region-type';
 import Mountain from '@/styles/icons/mountain.svg';
 import Wave from '@/styles/icons/wave.svg';
 
@@ -47,15 +48,7 @@ export const POPUP_ICON_BY_SOURCE = {
   'terrestrial-regions': Mountain as IconProps['icon'],
 };
 
-export const POPUP_BUTTON_CONTENT_BY_SOURCE = {
-  [EEZ_SOURCE]: 'open-country-insights',
-  [IHO_SOURCE]: 'open-body-of-water-insights',
-  'marine-regions-source': 'open-region-insights',
-  countries: 'open-country-insights',
-  'terrestrial-regions': 'open-region-insights',
-};
-
-export const CUSTOM_REGION_TYPE_BY_SOURCE = {
+export const CUSTOM_REGION_TYPE_BY_SOURCE: Record<string, CustomRegionType> = {
   countries: 'country',
   [EEZ_SOURCE]: 'country',
   [IHO_SOURCE]: 'sea',

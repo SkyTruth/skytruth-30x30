@@ -1,4 +1,4 @@
-name: Deploy Analysis Cloud Function
+name: Deploy Data Cloud Function
 # TODO: Delete in TECH-3780, which removes the old Cloud Function infrastructure once the workflow is complete.
 
 on:
